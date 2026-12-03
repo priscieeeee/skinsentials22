@@ -1296,6 +1296,7 @@
             document.getElementById('admin-login').style.display = adminAuthed ? 'none' : 'flex';
             document.getElementById('admin-app').style.display = adminAuthed ? '' : 'none';
             if (!adminAuthed) return;
+            if (!window.SK_DUPS_ASKED && window.skDupesLoad) { window.SK_DUPS_ASKED = 1; window.skDupesLoad(); }
             const live = ORDERS.filter(o => o.status !== 'Cancelled');
             const rev = live.filter(o => o.paid).reduce((s, o) => s + o.total, 0);
             const kpi = [['Paid revenue', money(rev), 'fa-naira-sign'], ['Orders', ORDERS.length, 'fa-receipt'], ['Pending', ORDERS.filter(o => o.status === 'Pending').length, 'fa-clock'], ['Products', PRODUCTS.length, 'fa-box']];
@@ -1305,7 +1306,7 @@
             const max = Math.max(1, ...days.map(d => d.v));
             document.getElementById('chart').innerHTML = days.map(d => `<div class="flex-1 flex flex-col items-center justify-end h-full gap-1"><span class="text-[10px] text-brand-slate">${d.v ? nairaK(d.v) : ''}</span><div class="w-full bg-brand-blue rounded-t" style="height:${Math.max(2, d.v / max * 100)}%"></div><span class="text-[10px] text-brand-slate">${d.l}</span></div>`).join('');
             document.getElementById('recent').innerHTML = [...ORDERS].reverse().slice(0, 5).map(o => `<div class="flex justify-between"><span><b>${esc(o.id)}</b> ${esc(o.customer)}</span><span>${money(o.total)}</span></div>`).join('') || '<p class="text-brand-slate">No orders yet. Orders placed in the store appear here.</p>';
-            document.getElementById('ptable').innerHTML = PRODUCTS.map(p => `<tr class="border-t border-brand-stone/60"><td class="p-3 flex items-center gap-3"><img src="${esc(p.image)}" class="w-10 h-10 rounded object-cover bg-brand-ivory" alt=""><span class="font-medium">${esc(p.name)}</span></td><td class="p-3">${esc(p.category)}</td><td class="p-3">${money(p.price)}</td><td class="p-3">${p.hasVideo ? 'Yes' : 'No'}</td><td class="p-3 text-right whitespace-nowrap"><button onclick="editProduct('${p.id}')" class="text-brand-blue font-semibold mr-3">Edit</button><button onclick="deleteProduct('${p.id}')" class="text-red-600 font-semibold">Delete</button></td></tr>`).join('') || '<tr><td class="p-6 text-brand-slate" colspan="5">No products yet. Add your first product above.</td></tr>';
+            document.getElementById('ptable').innerHTML = PRODUCTS.map(p => `<tr class="border-t border-brand-stone/60"><td class="p-3 flex items-center gap-3"><img src="${esc(p.image)}" class="w-10 h-10 rounded object-cover bg-brand-ivory" alt=""><span class="font-medium">${esc(p.name)}</span>${(window.SK_DUPS || {})[p.id] ? `<span class="ml-2 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800" title="Another product has the same name">Posted ${window.SK_DUPS[p.id]}×</span>` : ''}</td><td class="p-3">${esc(p.category)}</td><td class="p-3">${money(p.price)}</td><td class="p-3">${p.hasVideo ? 'Yes' : 'No'}</td><td class="p-3 text-right whitespace-nowrap"><button onclick="editProduct('${p.id}')" class="text-brand-blue font-semibold mr-3">Edit</button><button onclick="deleteProduct('${p.id}')" class="text-red-600 font-semibold">Delete</button></td></tr>`).join('') || '<tr><td class="p-6 text-brand-slate" colspan="5">No products yet. Add your first product above.</td></tr>';
             document.getElementById('otable').innerHTML = [...ORDERS].reverse().map(o => `<tr class="border-t border-brand-stone/60"><td class="p-3 font-semibold">${esc(o.id)}</td><td class="p-3">${esc(o.customer)}</td><td class="p-3">${o.items}</td><td class="p-3">${money(o.total)}</td><td class="p-3">${new Date(o.date).toLocaleDateString()}</td><td class="p-3"><select class="adm-in" style="width:auto" onchange="setOrderStatus('${o.id}', this.value)">${['Pending', 'Shipped', 'Delivered', 'Cancelled'].map(s => `<option ${s === o.status ? 'selected' : ''}>${s}</option>`).join('')}</select></td></tr>`).join('');
             if (!document.querySelector('.adm-tab-btn.on')) adminTab('overview');
         }
@@ -1381,7 +1382,7 @@ function readImg(f, cb) { const r = new FileReader(); r.onload = () => { const i
 
 /* ---------- HERO AUTO-SLIDER ---------- */
 let hi = 0, ht;
-const slideList = () => (X.slides && X.slides.length ? X.slides : PRODUCTS.map(p => p.image)).filter(Boolean);
+const slideList = () => (X.slides && X.slides.length ? X.slides : (window.skFeatured ? window.skFeatured() : PRODUCTS).slice(0, 8).map(p => p.image)).filter(Boolean);
 function buildHero() {
   const hero = document.querySelector('#page-home > div'); if (!hero) return;
   let bg = $('hero-bg');
@@ -1861,7 +1862,7 @@ const _dp = deleteProduct; deleteProduct = function (id) { _dp(id); buildHero();
   async function boot() {
     try { localStorage.removeItem('sk22'); } catch (e) {}
     try { API.cfg = await call('/config'); API.online = true; } catch (e) { markAcct(); cartLoad(); return; }
-    try { const r = await call('/products'); window.SK_REV = r.rev; window.SK_LOADED = true; window.SK_FEATURED = r.featured || null; window.SK_SALES = r.sales || {}; window.SK_PTS = r.pts || {}; window.SK_SLUGS = r.slugs || {}; if (r.products.length) { PRODUCTS.splice(0, PRODUCTS.length, ...r.products); renderCatalog(PRODUCTS); renderHomeFeatured(); buildHero(); } } catch (e) {}
+    try { const r = await call('/products'); window.SK_REV = r.rev; window.SK_LOADED = true; window.SK_FEATURED = r.featured || null; window.SK_BEST = r.best || null; window.SK_SALES = r.sales || {}; window.SK_PTS = r.pts || {}; window.SK_SLUGS = r.slugs || {}; if (r.products.length) { PRODUCTS.splice(0, PRODUCTS.length, ...r.products); renderCatalog(PRODUCTS); renderHomeFeatured(); buildHero(); } } catch (e) {}
     try { window.SK_BRANDS = (await call('/brands')).brands || {}; } catch (e) { window.SK_BRANDS = window.SK_BRANDS || {}; }
     try { window.skAfterProducts && window.skAfterProducts(); } catch (e) { console.error(e); }
     try { const c = await call('/content'); if (c.has) { applyContent(c); } } catch (e) {}
@@ -2148,10 +2149,20 @@ const _dp = deleteProduct; deleteProduct = function (id) { _dp(id); buildHero();
   setOrderStatus = (id, s) => patchOrder(id, {status: s}, 'Order ' + id + ' marked ' + s);
   window.markPaid = (id, v) => patchOrder(id, {paid: v}, 'Order ' + id + (v ? ' marked paid' : ' marked unpaid'));
   const tmr = {}; let saving = false, again = false;
+/* a product posted more than once: flagged in the product table and announced after every save */
+  window.skDupes = function (groups, announce) {
+    groups = groups || []; const m = {}; groups.forEach(g => g.forEach(x => { m[x.id] = g.length; })); window.SK_DUPS = m;
+    const x = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c])), tab = document.getElementById('tab-products');
+    if (tab) { let b = document.getElementById('dup-banner'); if (!b) { b = document.createElement('div'); b.id = 'dup-banner'; tab.insertBefore(b, tab.firstChild); }
+      b.innerHTML = groups.length ? '<div class="bg-amber-50 border border-amber-300 text-amber-900 rounded-xl p-4 text-sm"><b>' + groups.length + ' product' + (groups.length === 1 ? ' was' : 's were') + ' posted more than once:</b><ul class="list-disc ml-5 mt-1">' + groups.map(g => '<li>' + x(g[0].name) + ' (' + g.length + ' times)</li>').join('') + '</ul><p class="mt-1 text-xs">Each copy still has its own web address. Delete the extra copies so Google does not see the same page twice.</p></div>' : ''; }
+    try { renderAdmin(); } catch (e) {}
+    if (announce && groups.length) { try { showToast('Warning: ' + groups.length + ' product' + (groups.length === 1 ? ' is' : 's are') + ' posted more than once (' + groups.map(g => g[0].name).slice(0, 3).join(', ') + ')'); } catch (e) {} }
+  };
+  window.skDupesLoad = () => call('/admin/product-duplicates', {admin: true}).then(r => window.skDupes(r.groups, false)).catch(() => {});
   async function saveProducts() {
     if (saving) { again = true; return; } saving = true;
     try {
-      do { again = false; const r = await call('/admin/products', {method: 'PUT', body: {products: PRODUCTS, rev: window.SK_REV, allowEmpty: PRODUCTS.length === 0}, admin: true}); window.SK_REV = r.rev; const f = (window.skAfterSave || []).splice(0); f.forEach(fn => { try { fn(); } catch (e) {} }); } while (again);
+      do { again = false; const r = await call('/admin/products', {method: 'PUT', body: {products: PRODUCTS, rev: window.SK_REV, allowEmpty: PRODUCTS.length === 0}, admin: true}); window.SK_REV = r.rev; if (r.slugs) window.SK_SLUGS = r.slugs; try { window.skDupes(r.duplicates, true); } catch (e) {} const f = (window.skAfterSave || []).splice(0); f.forEach(fn => { try { fn(); } catch (e) {} }); } while (again);
     } catch (e) { window.skAfterSave = []; if (e.status === 409) { if (confirm(e.message + '\\n\\nReload now?')) location.reload(); } else showToast('Products not saved to server: ' + e.message); }
     saving = false;
   }
@@ -2288,6 +2299,7 @@ const _dp = deleteProduct; deleteProduct = function (id) { _dp(id); buildHero();
     if (sort === 'price-low') list.sort((a, b) => skEff(a).price - skEff(b).price);
     if (sort === 'price-high') list.sort((a, b) => skEff(b).price - skEff(a).price);
     if (sort === 'rating') list.sort((a, b) => b.rating - a.rating);
+    if ((!sort || sort === 'featured') && Array.isArray(window.SK_BEST)) { const bp = new Map(window.SK_BEST.map((id, i) => [id, i])); list.sort((a, b) => (bp.has(a.id) ? bp.get(a.id) : 1e9) - (bp.has(b.id) ? bp.get(b.id) : 1e9)); }   // "Featured" = best products first, chosen by the server
     renderCatalog(list);
   };
   window.setFilter = function (category) { chip = category; buildChips(true); window.applyCatalogFilters(); };
@@ -5031,7 +5043,7 @@ const redraw = () => { try { renderHomeFeatured(); } catch (e) {} };
 async function pull() {   // keeps an open page up to date by itself: new products, new best sellers, stock changes
   if (document.hidden || (typeof adminAuthed !== 'undefined' && adminAuthed)) return;
   try {
-    const r = await api('/products'); window.SK_FEATURED = r.featured || null; window.SK_SALES = r.sales || {}; window.SK_PTS = r.pts || {}; window.SK_SLUGS = r.slugs || window.SK_SLUGS || {};
+    const r = await api('/products'); window.SK_FEATURED = r.featured || null; window.SK_BEST = r.best || null; window.SK_SALES = r.sales || {}; window.SK_PTS = r.pts || {}; window.SK_SLUGS = r.slugs || window.SK_SLUGS || {};
     if (r.products.length && r.rev !== window.SK_REV) { PRODUCTS.splice(0, PRODUCTS.length, ...r.products); window.SK_REV = r.rev; try { renderCatalog(PRODUCTS); } catch (e) {} }
     redraw();
   } catch (e) {}
@@ -5056,8 +5068,8 @@ function view() {
   const b = $('ft-body'), c = CFG, live = prods(); c.pinned = c.pinned.filter(id => live.some(p => p.id === id));
   const others = live.filter(p => !c.pinned.includes(p.id)), auto = c.mode === 'auto';
   b.innerHTML = `<div class="${cd} p-4 mb-4 space-y-3"><h2 class="font-semibold text-sm text-brand-navy">How the list is chosen</h2>
-    <label class="flex items-start gap-2 text-sm"><input type="radio" name="ft-mode" value="auto" class="mt-1" ${auto ? 'checked' : ''}><span><b>Automatic</b> (recommended). The site keeps the list up to date by itself. Any products you pin below always come first.</span></label>
-    <div class="pl-6 grid sm:grid-cols-2 gap-3 ${auto ? '' : 'opacity-50'}"><div><label class="block text-[11px] font-semibold text-brand-slate mb-1" for="ft-rule">Fill the rest with</label><select id="ft-rule" class="adm-in" ${auto ? '' : 'disabled'}><option value="newest" ${c.rule === 'newest' ? 'selected' : ''}>Newest products first</option><option value="bestsellers" ${c.rule === 'bestsellers' ? 'selected' : ''}>Best sellers (paid orders, last 90 days)</option></select></div>
+    <label class="flex items-start gap-2 text-sm"><input type="radio" name="ft-mode" value="auto" class="mt-1" ${auto ? 'checked' : ''}><span><b>Automatic</b> (recommended). The site keeps the list up to date by itself. Products you pin below always come first, and the rest is filled automatically. The same order is used for the homepage, the hero pictures, the Shop page and what Google reads.</span></label>
+    <div class="pl-6 grid sm:grid-cols-2 gap-3 ${auto ? '' : 'opacity-50'}"><div><label class="block text-[11px] font-semibold text-brand-slate mb-1" for="ft-rule">Fill the rest with</label><select id="ft-rule" class="adm-in" ${auto ? '' : 'disabled'}><option value="smart" ${c.rule === 'smart' ? 'selected' : ''}>Smart mix: recent sales, in stock, on sale, rated, new (recommended)</option><option value="newest" ${c.rule === 'newest' ? 'selected' : ''}>Newest products first</option><option value="bestsellers" ${c.rule === 'bestsellers' ? 'selected' : ''}>Best sellers (paid orders, last 90 days)</option></select></div>
       <div><label class="block text-[11px] font-semibold text-brand-slate mb-1" for="ft-count">How many to show (1 to 24)</label><input id="ft-count" type="number" min="1" max="24" class="adm-in" value="${E(c.count)}" ${auto ? '' : 'disabled'}></div></div>
     <label class="flex items-start gap-2 text-sm"><input type="radio" name="ft-mode" value="manual" class="mt-1" ${auto ? '' : 'checked'}><span><b>Manual</b>. Show only the products you pin below, in the order you choose.</span></label>
     <label class="flex items-center gap-2 text-sm"><input type="checkbox" id="ft-sold" ${c.hideSoldOut ? 'checked' : ''}> Hide sold-out products from this list</label></div>

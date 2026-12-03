@@ -4,6 +4,14 @@
   "private": true,
   "description": "Skinsentials22 store: accounts, delivery zones, payments ledger, admin dashboard",
   "main": "server.js",
-  "scripts": { "start": "node --no-warnings server.js" },
-  "engines": { "node": ">=22.5.0" }
+  "scripts": {
+    "start": "node --no-warnings server.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "dependencies": {
+    "multer": "^2.5.0",
+    "sharp": "^0.35.6"
+  }
 }

@@ -439,7 +439,8 @@ route('GET', '/api/products', () => {
   for (const p of products) { const s = saleFor(p, pc, t); if (s) sales[p.id] = { price: s.price, was: s.was, pct: s.pct, endsAt: s.endsAt, label: s.label }; }
   let pts = {}; try { pts = GLOWPTS ? GLOWPTS.all(products, sales) : {}; } catch {}
   let slugs = {}; try { slugs = SEO.slugs(); } catch {}
-  return { products, rev: getRev('products_rev'), featured: FEATURED.ids(products), sales, pts, slugs };
+  let best = null; try { best = FEATURED.order(pricedAll()); } catch {}
+  return { products, rev: getRev('products_rev'), featured: FEATURED.ids(pricedAll()), best, sales, pts, slugs };
 });
 /* admin: one call gives everything the Discounts & Points page needs */
 route('GET', '/api/admin/pricing', { auth: 'admin' }, () => {
@@ -544,11 +545,12 @@ const seoaiGet = () => { try { if (sHas('seoai')) return seoaiClean(sRead('seoai
 route('GET', '/api/admin/seoai', { auth: 'admin' }, () => ({ seoai: seoaiGet(), defaults: seoaiClean(SEOAI_DEFAULT), custom: sHas('seoai') }));
 route('PUT', '/api/admin/seoai', { auth: 'admin', big: true }, ({ body }) => { const o = seoaiClean(body && body.seoai); sWrite('seoai', o); try { SEOQ.ping(); } catch {} return { ok: true, seoai: o }; });
 route('GET', '/api/admin/seo-health', { auth: 'admin' }, () => SEO.health());
+route('GET', '/api/admin/product-duplicates', { auth: 'admin' }, () => { const groups = SEO.dups(); return { groups, count: groups.length }; });
 
 const AI_SEARCH_BOTS = ['OAI-SearchBot', 'ChatGPT-User', 'PerplexityBot', 'Perplexity-User', 'Claude-SearchBot', 'Claude-User', 'DuckAssistBot', 'MistralAI-User', 'YouBot'];
 const AI_TRAIN_BOTS = ['GPTBot', 'ClaudeBot', 'anthropic-ai', 'Google-Extended', 'Applebot-Extended', 'CCBot', 'Bytespider', 'Amazonbot', 'cohere-ai', 'Meta-ExternalAgent', 'Diffbot', 'ImagesiftBot', 'Omgilibot'];
 function robotsTxt(site) {
-  const sa = seoaiGet(), dis = 'Disallow: /api/\nDisallow: /uploads/private/\n', ok = 'Allow: /\n' + dis;
+  const sa = seoaiGet(), dis = 'Disallow: /api/\nDisallow: /uploads/private/\n', ok = 'Allow: /\nAllow: /product/\nAllow: /product-image/\nAllow: /uploads/\n' + dis;
   const grp = (agents, allow) => agents.map(a => `User-agent: ${a}\n`).join('') + (allow ? ok : 'Disallow: /\n') + '\n';
   let o = grp(['Googlebot'], true) + 'User-agent: Googlebot-Image\nAllow: /\n\n' + grp(['bingbot'], true);
   if (sa.aiMode === 'all') o += grp(AI_SEARCH_BOTS.concat(AI_TRAIN_BOTS), true);
@@ -898,8 +900,9 @@ route('PUT', '/api/admin/products', { auth: 'admin', big: true }, ({ body }) => 
     for (const [k, n] of [['usage', 3000], ['usageTips', 800], ['usageWarn', 600], ['ingredients', 3000], ['description', 4000]]) if (p[k] != null) p[k] = plainTxt(p[k], n);
     if (p.usageSteps != null) p.usageSteps = (Array.isArray(p.usageSteps) ? p.usageSteps : []).map(x => plainTxt(x, 500)).filter(Boolean).slice(0, 20);
     if (Array.isArray(p.videos)) p.hasVideo = p.hasVideo || p.videos.length > 0; }
+  try { SEO.assignSlugs(list); } catch (e) { console.error('product address assignment failed:', e.message); }   // every product gets its own permanent /product/<slug> address
   const rev = tx(() => { db.exec('DELETE FROM products'); const ins = db.prepare('INSERT INTO products VALUES(?,?,?)'); list.forEach((p, i) => ins.run(p.id, i, JSON.stringify(p))); for (const r of db.prepare('SELECT product_id FROM stock').all()) if (!seen.has(r.product_id)) db.prepare('DELETE FROM stock WHERE product_id=?').run(r.product_id); return bumpRev('products_rev'); });
-  SEOQ.ping(); return { ok: true, count: list.length, rev };
+  SEOQ.ping(); let duplicates = [], slugs = {}; try { duplicates = SEO.dups(); slugs = SEO.slugs(); } catch {} return { ok: true, count: list.length, rev, duplicates, slugs };
 });
 /* stock lives in its own table so a busy shop and an open admin page never overwrite each other's numbers; blank = unlimited */
 route('PUT', '/api/admin/stock', { auth: 'admin' }, ({ body }) => {
@@ -1930,6 +1933,8 @@ const SEO = (() => {
   const slug = s => String(s || '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80) || 'item';
   const trim = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).replace(/\s\S*$/, '') + '…' : s; };
   const abs = u => !u ? '' : /^https?:/i.test(u) ? u : /^data:/.test(u) ? '' : SITE + (u[0] === '/' ? '' : '/') + u;
+  /* the product's main picture as a full https address; a picture stored inside the product itself is served from /product-image/<id>.<ext> */
+  const pImg = x => { const u = x && x.image; if (!u) return ''; const a = abs(u); if (a) return a; const mm = /^data:image\/(jpeg|png|webp|gif);base64,/.exec(String(u)); return mm ? `${SITE}/product-image/${encodeURIComponent(x.id)}.${mm[1] === 'jpeg' ? 'jpg' : mm[1]}` : ''; };
   const jsn = o => JSON.stringify(o).replace(/</g, '\\u003c');
   /* one address per product: /product/<name-as-words>. The same name twice gets the id added to the second one, so addresses never clash. */
   const SL = { by: new Map(), id: new Map() };
@@ -1947,7 +1952,7 @@ const SEO = (() => {
     return a;
   };
   const llmsTxt = full => {
-    const sa = seoaiGet(), g = getGeneral(), list = prods(), name = g.store_name || 'Skinsentials22', au = autoHome(), L = [];
+    const sa = seoaiGet(), g = getGeneral(), list = ranked(), name = g.store_name || 'Skinsentials22', au = autoHome(), L = [];
     const dc = new Map(); for (const p of list) { const d = p.deptLabel || ({ skincare: 'Skincare', kbeauty: 'K-Beauty', bath: 'Bath & Body', baby: 'Baby Care', fragrance: 'Fragrance', oral: 'Oral Care' })[p.dept || 'skincare'] || 'Skincare'; dc.set(d, (dc.get(d) || 0) + 1); }
     L.push(`# ${name}`, '', `> ${trim(sa.entity.description || au.desc, 400)}`, '');
     L.push('## About', `- Website: ${SITE}/`, '- Country served: Nigeria. Prices are in Nigerian naira (NGN).', sa.entity.placename ? `- Based in: ${sa.entity.placename}, Nigeria` : undefined);
@@ -1970,22 +1975,25 @@ const SEO = (() => {
     const l = pricedAll().filter(p => p && p.id && !p.hidden && !p.draft); SL.by = new Map(); SL.id = new Map();
     for (const p of l) { let s = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(String(p.slug || '')) && String(p.slug).length <= 120 ? String(p.slug) : slug(p.name); if (SL.by.has(s)) s = (s + '-' + slug(p.id)).slice(0, 140); const b = s; let n = 2; while (SL.by.has(s)) s = b + '-' + n++; SL.by.set(s, p); SL.id.set(String(p.id), s); }
     return l; } catch { return []; } };
+  /* the catalogue with the best products first (admin pins, then the smart mix), recalculated at most once a minute and right after any product save */
+  let RK = { t: 0, ids: [] };
+  const ranked = () => { const l = prods(); try { if (Date.now() - RK.t > 60000) RK = { t: Date.now(), ids: FEATURED.order(pricedAll()) }; const pos = new Map(RK.ids.map((id, i) => [id, i])); return l.slice().sort((a, b) => (pos.has(a.id) ? pos.get(a.id) : 1e9) - (pos.has(b.id) ? pos.get(b.id) : 1e9)); } catch { return l; } };
   const posts = () => { try { return ((contentRaw() || {}).posts || []).filter(p => p && p.pub && p.id); } catch { return []; } };
   const pUrl = p => `${SITE}/product/${SL.id.get(String(p.id)) || slug(p.name)}`, bUrl = p => `${SITE}/blog/${encodeURIComponent(p.id)}/${slug(p.title)}`;
   const day = () => new Date().toISOString().slice(0, 10);
   function page(m) {
     const oi = m.image || abs(getGeneral().og_image);   // Admin > General > Share picture
     let h; try { h = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8'); } catch { return null; }
-    for (const re of [/<title>[\s\S]*?<\/title>/, /<meta name="description"[^>]*>/, /<link rel="canonical"[^>]*>/, /<meta property="og:(title|description|url|type|image)"[^>]*>/g, /<meta name="twitter:(title|description|image)"[^>]*>/g]) h = h.replace(re, '');
+    for (const re of [/<title>[\s\S]*?<\/title>/, /<meta name="description"[^>]*>/, /<link rel="canonical"[^>]*>/, /<meta property="og:(title|description|url|type|image)"[^>]*>/g, /<meta name="twitter:(card|title|description|image)"[^>]*>/g]) h = h.replace(re, '');
     const tags = `<title>${e(m.title)}</title><meta name="description" content="${e(m.desc)}"><link rel="canonical" id="sk-canon" href="${e(m.url)}"><meta property="og:title" content="${e(m.title)}"><meta property="og:description" content="${e(m.desc)}"><meta property="og:url" content="${e(m.url)}"><meta property="og:type" content="${m.type || 'website'}">` +
-      (oi ? `<meta property="og:image" content="${e(oi)}"><meta name="twitter:image" content="${e(oi)}">` : '') + `<meta name="twitter:title" content="${e(m.title)}"><meta name="twitter:description" content="${e(m.desc)}"><script>window.__SK_SEO__=${jsn(m.boot || { route: 'page' })};</script>`;
+      (oi ? `<meta property="og:image" content="${e(oi)}"><meta name="twitter:image" content="${e(oi)}">` : '') + `<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${e(m.title)}"><meta name="twitter:description" content="${e(m.desc)}"><script>window.__SK_SEO__=${jsn(m.boot || { route: 'page' })};</script>`;
     h = h.replace('</head>', () => tags + (m.head || '') + '</head>');
     if (m.ld) h = h.replace('<script type="application/ld+json" id="sk-ld-page"></script>', () => `<script type="application/ld+json" id="sk-ld-page">${jsn(m.ld)}</script>`);
     if (m.main) h = h.replace(/<noscript><div style="max-width:720px[\s\S]*?<\/noscript>/, '');   /* the generic homepage text would be a second H1 */
     if (m.main || m.body) h = h.replace(/(<body[^>]*>)/, (x, b) => b + (m.main || '') + (m.body ? '<noscript>' + m.body + '</noscript>' : ''));
     return injectHtml(h);
   }
-  const links = (n = 200) => '<ul>' + prods().slice(0, n).map(p => `<li><a href="${pUrl(p).replace(SITE, '')}">${e(p.name)}</a> ₦${Math.round(+p.price || 0).toLocaleString('en-NG')}</li>`).join('') + '</ul>';
+  const links = (n = 200) => '<ul>' + ranked().slice(0, n).map(p => `<li><a href="${pUrl(p).replace(SITE, '')}">${e(p.name)}</a> ₦${Math.round(+p.price || 0).toLocaleString('en-NG')}</li>`).join('') + '</ul>';
   const plinks = (n = 100) => '<ul>' + posts().slice(0, n).map(x => `<li><a href="/blog/${encodeURIComponent(x.id)}/${slug(x.title)}">${e(x.title)}</a></li>`).join('') + '</ul>';
   /* when each page last REALLY changed, so <lastmod> in the sitemap is honest: Google trusts that and re-reads changed pages sooner */
   const lastmods = () => {
@@ -2017,9 +2025,9 @@ const SEO = (() => {
       send(res, 200, '<?xml version="1.0" encoding="UTF-8"?><feed xmlns="http://www.w3.org/2005/Atom"><title>Skinsentials22</title><link href="' + e(SITE) + '/"/><link rel="self" href="' + e(SITE) + '/feed.xml"/><id>' + e(SITE) + '/</id><updated>' + (it.length ? it[0][3] : new Date().toISOString()) + '</updated><author><name>Skinsentials22</name></author>' + it.slice(0, 50).map(i => `<entry><title>${e(i[1])}</title><link href="${e(i[0])}"/><id>${e(i[0])}</id><updated>${i[3]}</updated><summary>${e(i[2])}</summary></entry>`).join('') + '</feed>', 'application/atom+xml; charset=utf-8', { 'Cache-Control': 'public, max-age=300' }); return true;
     }
     if (p === '/google-products.xml') {   // Google Merchant Center product feed (free Shopping listings): Google re-reads it on the schedule you set there
-      const items = prods().filter(x => abs(x.image) && +x.price > 0).map(x => {
+      const items = prods().filter(x => pImg(x) && +x.price > 0).map(x => {
         const out = typeof x.stock === 'number' && x.stock <= 0;
-        return `<item><g:id>${e(x.id)}</g:id><title>${e(trim(x.name, 150))}</title><description>${e(trim(x.description || x.name, 1000))}</description><link>${e(pUrl(x))}</link><g:image_link>${e(abs(x.image))}</g:image_link><g:availability>${out ? 'out_of_stock' : 'in_stock'}</g:availability><g:price>${Math.round(+(x.was || x.price))}.00 NGN</g:price>${x.was ? `<g:sale_price>${Math.round(+x.price)}.00 NGN</g:sale_price>` : ''}<g:condition>new</g:condition><g:brand>${e(x.brand || 'Skinsentials22')}</g:brand>${x.category ? `<g:product_type>${e(x.category)}</g:product_type>` : ''}<g:identifier_exists>no</g:identifier_exists></item>`;
+        return `<item><g:id>${e(x.id)}</g:id><title>${e(trim(x.name, 150))}</title><description>${e(trim(x.description || x.name, 1000))}</description><link>${e(pUrl(x))}</link><g:image_link>${e(pImg(x))}</g:image_link><g:availability>${out ? 'out_of_stock' : 'in_stock'}</g:availability><g:price>${Math.round(+(x.was || x.price))}.00 NGN</g:price>${x.was ? `<g:sale_price>${Math.round(+x.price)}.00 NGN</g:sale_price>` : ''}<g:condition>new</g:condition><g:brand>${e(x.brand || 'Skinsentials22')}</g:brand>${x.category ? `<g:product_type>${e(x.category)}</g:product_type>` : ''}<g:identifier_exists>no</g:identifier_exists></item>`;
       }).join('');
       send(res, 200, '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel><title>Skinsentials22</title><link>' + e(SITE) + '/</link><description>Skinsentials22 skincare products</description>' + items + '</channel></rss>', 'application/xml; charset=utf-8', { 'Cache-Control': 'public, max-age=300' }); return true;
     }
@@ -2029,9 +2037,10 @@ const SEO = (() => {
       return html(200, injectHtml(h, true));
     }
     if (p === '/sitemap.xml') {
+      try { handle.freezeSlugs(); } catch {}
       const lm = lastmods(), top = Object.values(lm).sort().pop() || '';
       const u = (l, pr, img, d) => `<url><loc>${e(l)}</loc>${d ? `<lastmod>${d}</lastmod>` : ''}<priority>${pr}</priority>${img ? `<image:image><image:loc>${e(img)}</image:loc></image:image>` : ''}</url>`;
-      send(res, 200, '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">' + u(SITE + '/', '1.0', '', top) + Object.keys(PAGES).map(k => u(SITE + k, '0.8', '', k === '/shop' || k === '/journal' ? top : '')).join('') + prods().map(x => u(pUrl(x), '0.9', abs(x.image), lm[pUrl(x)])).join('') + posts().map(x => u(bUrl(x), '0.6', abs(x.cover), lm[bUrl(x)])).join('') + '</urlset>', 'application/xml; charset=utf-8', { 'Cache-Control': 'public, max-age=300' }); return true;
+      send(res, 200, '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">' + u(SITE + '/', '1.0', '', top) + Object.keys(PAGES).map(k => u(SITE + k, '0.8', '', k === '/shop' || k === '/journal' ? top : '')).join('') + ranked().map((x, i) => u(pUrl(x), i < 24 ? '0.9' : '0.7', pImg(x), lm[pUrl(x)])).join('') + posts().map(x => u(bUrl(x), '0.6', abs(x.cover), lm[bUrl(x)])).join('') + '</urlset>', 'application/xml; charset=utf-8', { 'Cache-Control': 'public, max-age=300' }); return true;
     }
     /* what a visitor (or Google that does not run scripts) sees first: real HTML, then the shop script takes over and removes it */
     const money = n => '₦' + Math.round(+n || 0).toLocaleString('en-NG');
@@ -2041,6 +2050,12 @@ const SEO = (() => {
       if (!body) return false; send(res, 404, req.method === 'HEAD' ? '' : body, 'text/html; charset=utf-8', { 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'noindex' }); return true;
     };
     let m;
+    if ((m = /^\/product-image\/([\w.-]+)\.(jpg|png|webp|gif)$/.exec(p))) {   // pictures stored inside the product get a real https address that Google and WhatsApp can fetch
+      let id; try { id = decodeURIComponent(m[1]); } catch { return false; }
+      const x = pricedAll().find(q => String(q.id) === id), dm = x && /^data:image\/(jpeg|png|webp|gif);base64,([A-Za-z0-9+\/=]+)$/.exec(String(x.image || ''));
+      if (!dm) { send(res, 404, 'Not found', 'text/plain; charset=utf-8'); return true; }
+      send(res, 200, req.method === 'HEAD' ? '' : Buffer.from(dm[2], 'base64'), 'image/' + dm[1], { 'Cache-Control': 'public, max-age=86400' }); return true;
+    }
     if ((m = /^\/product(?:\/([^/]*))?\/?$/.exec(p))) {
       const all = prods(); let sl = m[1] || ''; try { sl = decodeURIComponent(sl); } catch {}
       if (!sl) { res.writeHead(301, { Location: '/shop' }); res.end(); return true; }
@@ -2048,10 +2063,10 @@ const SEO = (() => {
       if (!x && SL.by.has(sl.toLowerCase())) x = SL.by.get(sl.toLowerCase());
       if (!x) return notFound();
       const want = '/product/' + SL.id.get(String(x.id)); if (p !== want) { res.writeHead(301, { Location: want }); res.end(); return true; }
-      const url2 = pUrl(x), price = Math.round(+x.price || 0), img = abs(x.image), out = typeof x.stock === 'number' && x.stock <= 0, cat = x.categoryLabel || x.category || '';
+      const url2 = pUrl(x), price = Math.round(+x.price || 0), img = pImg(x), out = typeof x.stock === 'number' && x.stock <= 0, cat = x.categoryLabel || x.category || '';
       const d1 = trim(x.description, 300) || `${x.name}${cat ? ' — ' + cat : ''} at Skinsentials22.`;
-      const imgs = [...new Set([x.image].concat(Array.isArray(x.images) ? x.images : [], Array.isArray(x.gallery) ? x.gallery : []).map(abs).filter(Boolean))].slice(0, 8);
-      const ld = { '@context': 'https://schema.org', '@graph': [{ '@type': 'Product', name: x.name, description: d1, sku: String(x.id), category: cat || undefined, image: imgs.length ? imgs : undefined, brand: { '@type': 'Brand', name: x.brand || 'Skinsentials22' }, url: url2, offers: { '@type': 'Offer', url: url2, priceCurrency: 'NGN', price: String(price), itemCondition: 'https://schema.org/NewCondition', availability: out ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock' } }, crumbs([['Home', SITE + '/'], ['Shop', SITE + '/shop'], [x.name, url2]])] };
+      const imgs = [...new Set([img].concat(Array.isArray(x.images) ? x.images : [], Array.isArray(x.gallery) ? x.gallery : []).map(abs).filter(Boolean))].slice(0, 8);
+      const ld = { '@context': 'https://schema.org', '@graph': [{ '@type': 'Product', name: x.name, description: d1, sku: String(x.id), category: cat || undefined, image: imgs.length ? imgs : (abs(getGeneral().og_image) ? [abs(getGeneral().og_image)] : undefined), brand: { '@type': 'Brand', name: x.brand || 'Skinsentials22' }, url: url2, offers: { '@type': 'Offer', url: url2, priceCurrency: 'NGN', price: String(price), itemCondition: 'https://schema.org/NewCondition', availability: out ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock' } }, crumbs([['Home', SITE + '/'], ['Shop', SITE + '/shop'], [x.name, url2]])] };
       const SA = seoaiGet(), lmv = lastmods()[url2] || '';
       const faq = SA.productFaq ? faqOf(x, price, out, cat) : [], quick = SA.productFaq ? quickOf(x, price, out, cat) : '';
       const rel = SA.productFaq ? all.filter(q => String(q.id) !== String(x.id) && q.category && q.category === x.category && !(typeof q.stock === 'number' && q.stock <= 0)).slice(0, 6) : [];
@@ -2060,7 +2075,7 @@ const SEO = (() => {
       const dm = trim(x.description, 150), mdesc = dm ? `${dm} ${money(price)}.` : `Buy ${x.name}${cat ? ' (' + cat + ')' : ''} at Skinsentials22 for ${money(price)}. Delivery across Nigeria.`;
       const pic = img || (/^data:image\//.test(String(x.image || '')) ? x.image : ''), idj = e(JSON.stringify(String(x.id)));
       const main = shell(`<nav class="sk-bc"><a href="/">Home</a> / <a href="/shop">Shop</a> / <span>${e(x.name)}</span></nav><article class="sk-pd"><div class="sk-pimg">${pic ? `<img src="${e(pic)}" alt="${e(x.name)}" width="600" height="600" fetchpriority="high">` : ''}</div><div><h1>${e(x.name)}</h1>${cat ? `<p class="sk-cat">Category: ${e(cat)}</p>` : ''}<p class="sk-price">${money(price)}${x.was ? ` <s>${money(x.was)}</s>` : ''}</p><p class="sk-stock">${out ? 'Out of stock' : 'In stock'}</p>${quick ? `<p class="sk-quick" style="font-weight:500">${e(quick)}</p>` : ''}${x.description ? `<p>${e(x.description)}</p>` : ''}${x.ingredients ? `<h2>Ingredients</h2><p>${e(x.ingredients)}</p>` : ''}<div class="sk-btns"><button type="button" onclick="skSsrGo(${idj},0)"${out ? ' disabled' : ''}>Add to Cart</button><button type="button" onclick="skSsrGo(${idj},1)"${out ? ' disabled' : ''}>Buy Now</button></div><p><a href="/shop">← Back to the shop</a></p></div></article><div id="sk-aeo">${aeo}</div>`);
-      const body = page({ title: `${trim(x.name, 70)} — Buy in Nigeria | Skinsentials22`, desc: mdesc, url: url2, type: 'product', image: img, boot: { route: 'product', id: String(x.id) }, ld, main });
+      const body = page({ title: `${trim(x.name, 70)} — Buy in Nigeria | Skinsentials22`, desc: mdesc, url: url2, type: 'product', image: img, boot: { route: 'product', id: String(x.id) }, ld, main, head: `<meta property="product:price:amount" content="${price}"><meta property="product:price:currency" content="NGN"><meta property="product:availability" content="${out ? 'out of stock' : 'in stock'}">` });
       return body ? html(200, body) : false;
     }
     if ((m = /^\/p\/([^/]+)(?:\/[^/]*)?\/?$/.exec(p))) {   // the old address /p/ID/name still works: it moves permanently to the new one
@@ -2070,7 +2085,7 @@ const SEO = (() => {
     }
     if (p === '/shop' || p === '/shop/') {   // the whole catalogue as real HTML, 100 per page: /shop, /shop?page=2 ...
       if (p === '/shop/') { res.writeHead(301, { Location: '/shop' + url.search }); res.end(); return true; }
-      const list = prods(), PER = 100, pages = Math.max(1, Math.ceil(list.length / PER)); let pg = parseInt(url.searchParams.get('page'), 10) || 1; pg = Math.min(Math.max(pg, 1), pages);
+      const list = ranked(), PER = 100, pages = Math.max(1, Math.ceil(list.length / PER)); let pg = parseInt(url.searchParams.get('page'), 10) || 1; pg = Math.min(Math.max(pg, 1), pages);
       const part = list.slice((pg - 1) * PER, pg * PER), at = n => n > 1 ? `/shop?page=${n}` : '/shop', [t0, d0] = PAGES['/shop'];
       const title = pg > 1 ? t0.replace(' | ', ` — Page ${pg} | `) : t0, desc = pg > 1 ? `${d0} Page ${pg} of ${pages}.` : d0;
       const ld = { '@context': 'https://schema.org', '@graph': [crumbs([['Home', SITE + '/'], ['Shop', SITE + '/shop']]), { '@type': 'ItemList', itemListElement: part.map((x, i) => ({ '@type': 'ListItem', position: (pg - 1) * PER + i + 1, url: pUrl(x), name: x.name })) }] };
@@ -2133,6 +2148,28 @@ const SEO = (() => {
     return { score: sc, checks };
   };
   handle.slugs = () => { prods(); const o = {}; SL.id.forEach((s, id) => { o[id] = s; }); return o; };
+  const SLUG_OK = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+  /* a product's address is fixed the first time it is saved and stays the same if the product is renamed, so Google never meets a broken link */
+  handle.assignSlugs = list => {
+    RK.t = 0;
+    const old = {}; try { for (const r of db.prepare('SELECT data FROM products').all()) { const q = JSON.parse(r.data); if (q && q.id && SLUG_OK.test(String(q.slug || ''))) old[q.id] = q.slug; } } catch {}
+    const used = new Set();
+    for (const p of list) { const s = old[p.id] || (SLUG_OK.test(String(p.slug || '')) && String(p.slug).length <= 120 ? p.slug : ''); if (s && !used.has(s)) { p.slug = s; used.add(s); } else delete p.slug; }
+    for (const p of list) if (!p.slug) { const b = slug(p.name); let s = b, n = 2; while (used.has(s)) s = b + '-' + n++; p.slug = s; used.add(s); }
+  };
+  /* products added before this (or from products.seed.json) get their current address written down, so it never changes */
+  handle.freezeSlugs = () => {
+    const need = prods().filter(p => !SLUG_OK.test(String(p.slug || ''))); if (!need.length) return 0;
+    const sel = db.prepare('SELECT data FROM products WHERE id=?'), upd = db.prepare('UPDATE products SET data=? WHERE id=?'); let n = 0;
+    for (const p of need) { const s = SL.id.get(String(p.id)), r = sel.get(p.id); if (!s || !r) continue; const q = JSON.parse(r.data); q.slug = s; upd.run(JSON.stringify(q), p.id); n++; }
+    return n;
+  };
+  /* the same product posted more than once (same name, ignoring capitals, spaces and punctuation) */
+  handle.dups = () => {
+    prods(); const key = p => String(p.name || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ''), g = new Map();
+    for (const p of productsAll()) { const k = key(p); if (!k) continue; if (!g.has(k)) g.set(k, []); g.get(k).push(p); }
+    return [...g.values()].filter(a => a.length > 1).map(a => a.map(p => ({ id: p.id, name: p.name, hidden: !!(p.hidden || p.draft), url: SL.id.has(String(p.id)) ? pUrl(p) : '' })));
+  };
   handle.mods = lastmods; handle.key = ixKey; handle.setting = setting; handle.save = keySet;
   handle.urls = () => { const o = {}, hs = v => crypto.createHash('sha1').update(JSON.stringify(v)).digest('hex').slice(0, 12); prods().forEach(x => { o[pUrl(x)] = hs([x.name, x.price, x.description, x.image, x.stock, x.brand, x.category]); }); posts().forEach(x => { o[bUrl(x)] = hs([x.title, x.body, x.cover]); }); return o; };
   return handle;
@@ -2155,6 +2192,8 @@ const SEO = (() => {
   let tm; SEOQ.ping = () => { clearTimeout(tm); tm = setTimeout(run, 5e3); tm.unref(); };
   setTimeout(run, 30e3).unref(); setInterval(run, 120e3).unref();
 })();
+
+try { const n = SEO.freezeSlugs(); if (n) console.log(`Fixed the web address of ${n} existing product(s).`); } catch (e) { console.error('freezeSlugs failed:', e.message); }
 
 const server = http.createServer(async (req, res) => {
   try { seedSync(); } catch (e) { console.error('products.seed.json sync failed:', e.message); }
@@ -2217,11 +2256,11 @@ server.listen(PORT, () => {
    chosen rule every time a visitor loads the page, so a new product or a new sale changes the list on its own.
    Manual mode shows only the pinned products. It only decides what the homepage shows; it never changes products. */
 const FEATURED = (() => {
-  const DEF = { mode: 'auto', rule: 'newest', count: 8, hideSoldOut: false, pinned: [] };
-  const clean = c => { c = c && typeof c === 'object' ? c : {}; return { mode: c.mode === 'manual' ? 'manual' : 'auto', rule: c.rule === 'bestsellers' ? 'bestsellers' : 'newest', count: Math.min(24, Math.max(1, Math.round(+c.count) || DEF.count)), hideSoldOut: c.hideSoldOut === true, pinned: (Array.isArray(c.pinned) ? c.pinned : []).map(x => str(x, 64)).filter((x, i, a) => x && a.indexOf(x) === i).slice(0, 24) }; };
+  const DEF = { mode: 'auto', rule: 'smart', count: 8, hideSoldOut: false, pinned: [] };
+  const clean = c => { c = c && typeof c === 'object' ? c : {}; return { mode: c.mode === 'manual' ? 'manual' : 'auto', rule: ['bestsellers', 'newest', 'smart'].includes(c.rule) ? c.rule : 'smart', count: Math.min(24, Math.max(1, Math.round(+c.count) || DEF.count)), hideSoldOut: c.hideSoldOut === true, pinned: (Array.isArray(c.pinned) ? c.pinned : []).map(x => str(x, 64)).filter((x, i, a) => x && a.indexOf(x) === i).slice(0, 24) }; };
   const read = () => { try { const d = JSON.parse((db.prepare("SELECT v FROM settings WHERE k='featured'").get() || {}).v || 'null'); if (d) return clean(d); } catch {} return { ...DEF, pinned: [] }; };
   const sales = () => { const m = new Map(); try { for (const r of db.prepare("SELECT items FROM orders WHERE paid=1 AND status<>'Cancelled' AND created>?").all(now() - 90 * 864e5)) for (const l of JSON.parse(r.items || '[]')) if (l && l.id && l.id !== 'giftcard') m.set(l.id, (m.get(l.id) || 0) + (+l.qty || 0)); } catch {} return m; };
-  function ids(products, cfg) {
+  function ids(products, cfg, wantAll) {
     products = products || productsAll(); cfg = cfg || read();
     const all = products.filter(p => p && p.id && !p.hidden && !p.draft), pos = new Map(all.map((p, i) => [p.id, i]));
     const pool = all.filter(p => !(cfg.hideSoldOut && typeof p.stock === 'number' && p.stock <= 0)), have = new Set(pool.map(p => p.id));
@@ -2229,15 +2268,19 @@ const FEATURED = (() => {
     const newest = list => list.slice().sort((a, b) => pos.get(b.id) - pos.get(a.id));
     if (cfg.mode === 'manual') return pinned.length ? pinned : newest(pool).slice(0, cfg.count).map(p => p.id);   // an empty hand-picked list falls back, so the homepage is never blank
     let rest = pool.filter(p => !pinned.includes(p.id));
-    if (cfg.rule === 'bestsellers') { const s = sales(); rest = rest.sort((a, b) => (s.get(b.id) || 0) - (s.get(a.id) || 0) || pos.get(b.id) - pos.get(a.id)); } else rest = newest(rest);
-    return [...pinned, ...rest.map(p => p.id)].slice(0, cfg.count);
+    if (cfg.rule === 'bestsellers') { const s = sales(); rest = rest.sort((a, b) => (s.get(b.id) || 0) - (s.get(a.id) || 0) || pos.get(b.id) - pos.get(a.id)); }
+    else if (cfg.rule === 'smart') {   // a mix worked out fresh each time: recent sales, in stock, on sale, rated, new, with a picture
+      const s = sales(), top = Math.max(1, ...[...s.values()]), n = Math.max(1, all.length), sc = p => (s.get(p.id) || 0) / top * 50 + (typeof p.stock === 'number' && p.stock <= 0 ? -100 : 10) + (+p.was > +p.price ? 12 : 0) + (+p.salePct ? 4 : 0) + (+p.rating || 0) * 3 + (pos.get(p.id) / n) * 8 + (p.image ? 5 : -10) + (String(p.description || '').length >= 80 ? 4 : 0);
+      rest = rest.map(p => [p, sc(p)]).sort((a, b) => b[1] - a[1] || pos.get(b[0].id) - pos.get(a[0].id)).map(x => x[0]);
+    } else rest = newest(rest);
+    const full = [...pinned, ...rest.map(p => p.id)]; return wantAll === true ? full : full.slice(0, cfg.count);
   }
   route('GET', '/api/featured', { limit: ['feat', 120] }, () => ({ ids: ids() }));
   route('GET', '/api/admin/featured', { auth: 'admin' }, () => ({ cfg: read(), ids: ids() }));
   route('PUT', '/api/admin/featured', { auth: 'admin' }, ({ body }) => {
     const cfg = clean(body); db.prepare("INSERT INTO settings VALUES('featured',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(JSON.stringify(cfg)); return { cfg, ids: ids() };
   });
-  return { ids };
+  return { ids, order: products => ids(products, null, true) };
 })();
 
 /* ---------- the store owner's real starter products (Eucerin, IUNIK, Baby Dove, Olay) ----------
