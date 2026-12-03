@@ -12,8 +12,8 @@
     <meta name="apple-mobile-web-app-title" content="Skinsentials22">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="format-detection" content="telephone=no">
-    <title>Skinsentials22 | Skincare, Sun Care &amp; Body Care in Nigeria</title>
-    <meta name="description" content="Shop authentic skincare, sun care, body care and baby care in Nigeria, with brands like Eucerin, IUNIK, Olay and Baby Dove. Fast delivery and secure Paystack checkout.">
+    <title>Skincare, K-Beauty &amp; Body Care in Nigeria | Skinsentials22</title>
+    <meta name="description" content="Shop authentic skincare, K-Beauty, body care and baby care in Nigeria. Fast delivery across Nigeria and secure Paystack checkout.">
     <meta property="og:type" content="website"><meta property="og:site_name" content="Skinsentials22"><meta property="og:title" content="Skinsentials22 | Skincare &amp; Beauty Products in Nigeria"><meta property="og:description" content="Authentic skincare, video guides and fast delivery across Nigeria. Pay securely with Paystack.">
     <style>.sk-skip{position:absolute;left:-9999px;top:0;z-index:100;background:#0A111E;color:#fff;padding:.75rem 1rem;border-radius:0 0 .75rem 0;font-size:.875rem}.sk-skip:focus{left:0}</style>
     <link rel="icon" id="favicon" href="data:,">
@@ -373,6 +373,7 @@
                     </div>
                 </div>
             </div>
+        <!--SK_HOME_FAQ-->
         </section>
 
         <!-- ========================================== -->
@@ -533,6 +534,7 @@
                     </div>
                 </div>
             </div>
+        <div id="pdp-aeo" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-14"></div>
         </section>
 
         <!-- ========================================== -->
@@ -544,88 +546,10 @@
                 <div class="bg-white border border-brand-stone rounded-3xl p-6 sm:p-10 shadow-xl relative overflow-hidden">
                     <!-- Progress Bar -->
                     <div class="w-full bg-brand-stone/40 h-1.5 rounded-full mb-8 overflow-hidden">
-                        <div id="quiz-progress" class="bg-brand-blue h-full w-1/3 transition-all duration-300"></div>
+                        <div id="quiz-progress" class="bg-brand-blue h-full transition-all duration-300" style="width:33%"></div>
                     </div>
 
-                    <!-- Step 1 -->
-                    <div id="quiz-step-1" class="quiz-step">
-                        <span class="text-xs font-bold text-brand-blue uppercase tracking-widest">Question 1 of 3</span>
-                        <h2 class="font-serif text-2xl sm:text-3xl font-bold text-brand-navy mt-1 mb-6">How does your skin feel midday?</h2>
-                        <div class="space-y-3">
-                            <button onclick="selectQuizAnswer(1, 'dry')" class="w-full text-left p-4 rounded-xl border border-brand-stone hover:border-brand-blue hover:bg-brand-mist/40 transition-all font-medium text-sm text-brand-navy flex justify-between items-center">
-                                <span>Tight, flaky, or lacks glow</span>
-                                <i class="fa-solid fa-chevron-right text-xs text-brand-slate"></i>
-                            </button>
-                            <button onclick="selectQuizAnswer(1, 'oily')" class="w-full text-left p-4 rounded-xl border border-brand-stone hover:border-brand-blue hover:bg-brand-mist/40 transition-all font-medium text-sm text-brand-navy flex justify-between items-center">
-                                <span>Shiny or oily across T-zone</span>
-                                <i class="fa-solid fa-chevron-right text-xs text-brand-slate"></i>
-                            </button>
-                            <button onclick="selectQuizAnswer(1, 'sensitive')" class="w-full text-left p-4 rounded-xl border border-brand-stone hover:border-brand-blue hover:bg-brand-mist/40 transition-all font-medium text-sm text-brand-navy flex justify-between items-center">
-                                <span>Easily irritated or prone to redness</span>
-                                <i class="fa-solid fa-chevron-right text-xs text-brand-slate"></i>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Step 2 -->
-                    <div id="quiz-step-2" class="quiz-step hidden">
-                        <span class="text-xs font-bold text-brand-blue uppercase tracking-widest">Question 2 of 3</span>
-                        <h2 class="font-serif text-2xl sm:text-3xl font-bold text-brand-navy mt-1 mb-6">What is your primary skincare goal?</h2>
-                        <div class="space-y-3">
-                            <button onclick="selectQuizAnswer(2, 'hydration')" class="w-full text-left p-4 rounded-xl border border-brand-stone hover:border-brand-blue hover:bg-brand-mist/40 transition-all font-medium text-sm text-brand-navy flex justify-between items-center">
-                                <span>Deep moisture & barrier repair</span>
-                                <i class="fa-solid fa-chevron-right text-xs text-brand-slate"></i>
-                            </button>
-                            <button onclick="selectQuizAnswer(2, 'brightening')" class="w-full text-left p-4 rounded-xl border border-brand-stone hover:border-brand-blue hover:bg-brand-mist/40 transition-all font-medium text-sm text-brand-navy flex justify-between items-center">
-                                <span>Fading dark spots & even tone</span>
-                                <i class="fa-solid fa-chevron-right text-xs text-brand-slate"></i>
-                            </button>
-                            <button onclick="selectQuizAnswer(2, 'soothing')" class="w-full text-left p-4 rounded-xl border border-brand-stone hover:border-brand-blue hover:bg-brand-mist/40 transition-all font-medium text-sm text-brand-navy flex justify-between items-center">
-                                <span>Calming inflammation & balance</span>
-                                <i class="fa-solid fa-chevron-right text-xs text-brand-slate"></i>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Step 3 -->
-                    <div id="quiz-step-3" class="quiz-step hidden">
-                        <span class="text-xs font-bold text-brand-blue uppercase tracking-widest">Question 3 of 3</span>
-                        <h2 class="font-serif text-2xl sm:text-3xl font-bold text-brand-navy mt-1 mb-6">What texture do you prefer?</h2>
-                        <div class="space-y-3">
-                            <button onclick="finishQuiz('rich')" class="w-full text-left p-4 rounded-xl border border-brand-stone hover:border-brand-blue hover:bg-brand-mist/40 transition-all font-medium text-sm text-brand-navy flex justify-between items-center">
-                                <span>Rich, comforting cream</span>
-                                <i class="fa-solid fa-chevron-right text-xs text-brand-slate"></i>
-                            </button>
-                            <button onclick="finishQuiz('lightweight')" class="w-full text-left p-4 rounded-xl border border-brand-stone hover:border-brand-blue hover:bg-brand-mist/40 transition-all font-medium text-sm text-brand-navy flex justify-between items-center">
-                                <span>Lightweight gel or serum</span>
-                                <i class="fa-solid fa-chevron-right text-xs text-brand-slate"></i>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Step Results -->
-                    <div id="quiz-results" class="quiz-step hidden space-y-6">
-                        <div class="text-center space-y-2">
-                            <div class="w-12 h-12 bg-brand-mist text-brand-blue rounded-full flex items-center justify-center mx-auto text-xl">
-                                <i class="fa-solid fa-wand-magic-sparkles"></i>
-                            </div>
-                            <h2 class="font-serif text-3xl font-bold text-brand-navy">Your Custom Routine Match</h2>
-                            <p class="text-xs text-brand-slate max-w-md mx-auto">Educational guidance based on your selected hydration needs and texture preferences.</p>
-                        </div>
-
-                        <div id="quiz-recommended-card" class="bg-brand-ivory border border-brand-stone p-5 rounded-2xl flex flex-col sm:flex-row gap-4 items-center">
-                            <!-- Injected by JS -->
-                        </div>
-
-                        <div class="pt-4 flex flex-col sm:flex-row gap-3">
-                            <button onclick="addQuizItemToCart()" class="flex-1 bg-brand-navy hover:bg-brand-blue text-white py-3 rounded-full font-medium text-sm transition-colors shadow">
-                                Add Match to Bag
-                            </button>
-                            <button onclick="resetQuiz()" class="px-6 py-3 border border-brand-stone rounded-full text-sm font-medium hover:bg-brand-mist transition-colors">
-                                Retake Quiz
-                            </button>
-                        </div>
-                    </div>
+                    <div id="quiz-body" aria-live="polite"><p class="text-sm text-brand-slate">Loading the quiz…</p></div>
                 </div>
             </div>
         </section>
@@ -758,8 +682,8 @@
                 <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-2 gap-10 items-start">
                     <div class="space-y-6">
                         <span class="inline-block px-3 py-1 bg-brand-mist text-brand-blue text-xs font-semibold uppercase tracking-widest rounded-full">Skin Consultation</span>
-                        <h1 class="font-serif text-4xl sm:text-5xl font-bold leading-tight text-brand-navy">Talk to us about <span class="italic font-normal text-brand-blue">your skin.</span></h1>
-                        <p class="text-brand-slate font-light leading-relaxed">Tell us your skin type and concerns and our team will recommend a routine that fits. Prefer to start on your own? Try the quick Skin Finder Quiz first.</p>
+                        <h1 class="font-serif text-4xl sm:text-5xl font-bold leading-tight text-brand-navy"><span id="cs-h1a">Talk to us about</span> <span id="cs-h1b" class="italic font-normal text-brand-blue">your skin.</span></h1>
+                        <p id="cs-intro" class="text-brand-slate font-light leading-relaxed">Tell us your skin type and concerns and our team will recommend a routine that fits. Prefer to start on your own? Try the quick Skin Finder Quiz first.</p>
                         <ol class="space-y-4 text-sm">
                             <li class="flex gap-3"><span class="w-8 h-8 shrink-0 rounded-full bg-brand-navy text-white flex items-center justify-center text-xs font-bold">1</span><span><b class="text-brand-navy">Share your details</b><br><span class="text-brand-slate">Fill in the short form with your skin type and what you want to improve.</span></span></li>
                             <li class="flex gap-3"><span class="w-8 h-8 shrink-0 rounded-full bg-brand-navy text-white flex items-center justify-center text-xs font-bold">2</span><span><b class="text-brand-navy">We open WhatsApp</b><br><span class="text-brand-slate">Your request is sent to us as a ready-written message.</span></span></li>
@@ -768,7 +692,7 @@
                         <button onclick="navigateTo('quiz')" class="text-sm font-semibold text-brand-blue hover:underline"><i class="fa-solid fa-arrow-right mr-1"></i>Take the Skin Finder Quiz instead</button>
                     </div>
                     <div class="bg-white border border-brand-stone rounded-2xl p-6 sm:p-8 shadow-sm space-y-4">
-                        <h2 class="font-serif text-2xl font-bold text-brand-navy">Book a consultation</h2>
+                        <h2 id="cs-form-title" class="font-serif text-2xl font-bold text-brand-navy">Book a consultation</h2>
                         <input id="cs-name" class="adm-in" placeholder="Your full name">
                         <input id="cs-phone" class="adm-in" placeholder="Phone / WhatsApp number" inputmode="tel">
                         <div class="grid grid-cols-2 gap-3">
@@ -777,7 +701,7 @@
                         </div>
                         <select id="cs-time" class="adm-in"><option>Morning</option><option>Afternoon</option><option>Evening</option></select>
                         <textarea id="cs-concern" rows="3" class="adm-in" placeholder="What would you like help with? (acne, dark spots, dryness, baby skin...)"></textarea>
-                        <button onclick="submitConsult()" class="w-full bg-brand-navy hover:bg-brand-blue text-white py-3.5 rounded-full font-semibold text-sm transition-colors"><i class="fa-brands fa-whatsapp mr-1"></i> Request consultation</button>
+                        <button onclick="submitConsult()" class="w-full bg-brand-navy hover:bg-brand-blue text-white py-3.5 rounded-full font-semibold text-sm transition-colors"><i class="fa-brands fa-whatsapp mr-1"></i><span id="cs-btn-label"> Request consultation</span></button>
                     </div>
                 </div>
             </div>
@@ -1304,49 +1228,7 @@
             }
         }
 
-        // QUIZ LOGIC
-        function selectQuizAnswer(step, val) {
-            quizAnswers[`step${step}`] = val;
-            document.getElementById(`quiz-step-${step}`).classList.add('hidden');
-            
-            const nextStep = step + 1;
-            const progress = document.getElementById('quiz-progress');
-            if (step === 1) progress.style.width = '66%';
-            if (step === 2) progress.style.width = '100%';
-
-            document.getElementById(`quiz-step-${nextStep}`).classList.remove('hidden');
-        }
-
-        function finishQuiz(textureVal) {
-            quizAnswers.texture = textureVal;
-            document.getElementById('quiz-step-3').classList.add('hidden');
-
-            const matchedProduct = PRODUCTS[0] || { id: '', name: 'Browse our shop', image: '', price: 0 };
-            const card = document.getElementById('quiz-recommended-card');
-            card.innerHTML = `
-                <img src="${matchedProduct.image}" class="w-24 h-24 object-cover rounded-xl bg-brand-ivory" alt="${matchedProduct.name}">
-                <div class="space-y-1">
-                    <span class="text-[10px] font-bold text-brand-blue uppercase">Match Score: 98%</span>
-                    <h4 class="font-serif text-lg font-bold text-brand-navy">${matchedProduct.name}</h4>
-                    <p class="text-xs text-brand-slate">${matchedProduct.description}</p>
-                    ${skPrice(matchedProduct, {small: true})}
-                </div>
-            `;
-
-            document.getElementById('quiz-results').classList.remove('hidden');
-        }
-
-        function addQuizItemToCart() {
-            addToCart('p1');
-            navigateTo('catalog');
-        }
-
-        function resetQuiz() {
-            quizAnswers = {};
-            document.getElementById('quiz-progress').style.width = '33%';
-            document.getElementById('quiz-results').classList.add('hidden');
-            document.getElementById('quiz-step-1').classList.remove('hidden');
-        }
+        // QUIZ LOGIC lives in the "Skin quiz + consultation" script at the end of this file
 
         // MOBILE MENU TOGGLE
         function toggleMobileMenu() {
@@ -1979,7 +1861,7 @@ const _dp = deleteProduct; deleteProduct = function (id) { _dp(id); buildHero();
   async function boot() {
     try { localStorage.removeItem('sk22'); } catch (e) {}
     try { API.cfg = await call('/config'); API.online = true; } catch (e) { markAcct(); cartLoad(); return; }
-    try { const r = await call('/products'); window.SK_REV = r.rev; window.SK_LOADED = true; window.SK_FEATURED = r.featured || null; window.SK_SALES = r.sales || {}; window.SK_PTS = r.pts || {}; if (r.products.length) { PRODUCTS.splice(0, PRODUCTS.length, ...r.products); renderCatalog(PRODUCTS); renderHomeFeatured(); buildHero(); } } catch (e) {}
+    try { const r = await call('/products'); window.SK_REV = r.rev; window.SK_LOADED = true; window.SK_FEATURED = r.featured || null; window.SK_SALES = r.sales || {}; window.SK_PTS = r.pts || {}; window.SK_SLUGS = r.slugs || {}; if (r.products.length) { PRODUCTS.splice(0, PRODUCTS.length, ...r.products); renderCatalog(PRODUCTS); renderHomeFeatured(); buildHero(); } } catch (e) {}
     try { window.SK_BRANDS = (await call('/brands')).brands || {}; } catch (e) { window.SK_BRANDS = window.SK_BRANDS || {}; }
     try { window.skAfterProducts && window.skAfterProducts(); } catch (e) { console.error(e); }
     try { const c = await call('/content'); if (c.has) { applyContent(c); } } catch (e) {}
@@ -2202,7 +2084,7 @@ const _dp = deleteProduct; deleteProduct = function (id) { _dp(id); buildHero();
     if (!API.online) { const t = cart.map(i => i.qty + 'x ' + i.name).join(', '); window.open('https://wa.me/2349032078594?text=' + encodeURIComponent(`Hello Skinsentials22, I'd like to order: ${t}. Total ${cur(total())}. Name: ${f('co-name')}. Address: ${f('co-addr')}`), '_blank'); return; }
     const b = $('co-pay'); btnBusy(b, true); const saveNow = U && $('co-save').checked ? {name: U.name, phone: f('co-phone'), address: f('co-addr')} : null;
     try {
-      const o = await call('/orders', {method: 'POST', body: {method: pm, customer: {name: f('co-name'), email: f('co-email'), phone: f('co-phone'), address: f('co-addr'), state: physical() ? curState() : ''}, items: items()}});
+      const o = await call('/orders', {method: 'POST', body: {vid: window.skVid && window.skVid(), sid: window.skSid && window.skSid(), method: pm, customer: {name: f('co-name'), email: f('co-email'), phone: f('co-phone'), address: f('co-addr'), state: physical() ? curState() : ''}, items: items()}});
       if (saveNow) call('/auth/me', {method: 'PATCH', body: saveNow}).then(r => { U = r.user; ORD = null; }).catch(() => {});   // remember details for next time; never blocks the order
       ORD = null;
       if (o.authorization_url) { location.href = o.authorization_url; return; }
@@ -2957,7 +2839,7 @@ const zoneOf = st => st === 'Lagos' ? 'lagos' : st === INTL ? 'intl' : NG_STATES
   const SITE = 'https://skinsentials22.com.ng', BRAND = 'Skinsentials22';
   const ROUTES = {home: '/', catalog: '/shop', 'video-hub': '/videos', quiz: '/skin-quiz', consult: '/skin-consultation', ingredients: '/ingredients', giftcard: '/gift-cards', brands: '/brands', blog: '/journal', glow: '/glow-rewards'};
   const META = {
-    home: ['Skinsentials22 | Skincare, Sun Care & Body Care in Nigeria', 'Shop authentic skincare, sun care, body care and baby care in Nigeria, with brands like Eucerin, IUNIK, Olay and Baby Dove. Fast delivery and secure Paystack checkout.'],
+    home: ['Skincare, K-Beauty & Body Care in Nigeria | Skinsentials22', 'Shop authentic skincare, K-Beauty, body care and baby care in Nigeria. Fast delivery across Nigeria and secure Paystack checkout.'],
     catalog: ['Shop Skincare, Sun Care & Body Care in Nigeria | Skinsentials22', 'Browse all skincare, sun care and body care essentials. Authentic products, clear prices in naira, delivery across Nigeria.'],
     'video-hub': ['Skincare Video Guides — Watch & Shop | Skinsentials22', 'Watch expert skincare video guides and shop the exact products featured, with plain-language ingredient breakdowns.'],
     quiz: ['Skin Finder Quiz — Find Your Perfect Skincare Routine | Skinsentials22', 'Answer a few questions about your skin and get a personalised skincare routine and product picks.'],
@@ -2969,12 +2851,13 @@ const zoneOf = st => st === 'Lagos' ? 'lagos' : st === INTL ? 'intl' : NG_STATES
     blog: ['Skincare Journal — Routines, Ingredients & Tips | Skinsentials22', 'Practical skincare advice, routines and ingredient guides from the Skinsentials22 team.']
   };
   const NOINDEX = ['admin', 'app'];
+  const HOME0 = location.pathname === '/' ? {t: document.title, d: ((document.querySelector('meta[name="description"]') || {}).content || '')} : null;   // the title the server sent, which already follows Admin > General
   const SERVER = !!window.__SK_SEO__;                      // true when pretty URLs are served by seo-server.js
   const $ = id => document.getElementById(id);
   const slug = s => String(s || '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80) || 'item';
   const abs = u => !u ? '' : /^https?:/i.test(u) ? u : /^data:/i.test(u) ? '' : SITE + (u[0] === '/' ? '' : '/') + u;
   const trim = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).replace(/\s\S*$/, '') + '…' : s; };
-  const prodUrl = p => SITE + '/p/' + encodeURIComponent(p.id) + '/' + slug(p.name);
+  const prodUrl = p => SITE + '/product/' + ((window.SK_SLUGS || {})[p.id] || slug(p.name));
   const postUrl = p => SITE + '/blog/' + encodeURIComponent(p.id) + '/' + slug(p.title);
 
   function setMeta(sel, attr, key, val) {
@@ -2992,9 +2875,10 @@ const zoneOf = st => st === 'Lagos' ? 'lagos' : st === INTL ? 'intl' : NG_STATES
     setMeta('meta[name="twitter:title"]', 'name', 'twitter:title', o.title);
     setMeta('meta[name="twitter:description"]', 'name', 'twitter:description', o.desc);
     if (o.image) { setMeta('meta[property="og:image"]', 'property', 'og:image', o.image); setMeta('meta[name="twitter:image"]', 'name', 'twitter:image', o.image); }
-    const c = $('sk-canon'); if (c) c.href = o.url;
+    const c = $('sk-canon'); if (c && !/[?&]page=\d/.test(location.search)) c.href = o.url;
     const r = $('sk-robots'); if (r) r.content = o.noindex ? 'noindex,nofollow' : 'index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1';
     const l = $('sk-ld-page'); if (l) l.textContent = o.ld ? JSON.stringify(o.ld) : '';
+    try { const fq = $('sk-ld-faq'); if (fq && o.path !== '/') fq.remove(); if (window.skTrackPage) window.skTrackPage(o); } catch (_) {}
     if (SERVER && o.path && location.pathname !== o.path) { try { history.replaceState(history.state, '', o.path + (location.search || '')); } catch (_) {} }
   }
   const crumbs = list => ({'@type': 'BreadcrumbList', itemListElement: list.map((c, i) => ({'@type': 'ListItem', position: i + 1, name: c[0], item: c[1]}))});
@@ -3010,8 +2894,8 @@ const zoneOf = st => st === 'Lagos' ? 'lagos' : st === INTL ? 'intl' : NG_STATES
   function forPage(pg) {
     if (pg === 'pdp') {
       const p = (typeof activePdpProduct !== 'undefined') && activePdpProduct; if (!p) return null;
-      return {title: p.name + ' — Buy in Nigeria | ' + BRAND, desc: trim(p.description, 155) + ' ' + '₦' + Math.round(skEff(p).price || 0).toLocaleString('en-NG') + '.', url: SERVER ? prodUrl(p) : SITE + '/', path: '/p/' + encodeURIComponent(p.id) + '/' + slug(p.name),
-        type: 'product', image: abs(p.image), ld: {'@context': 'https://schema.org', '@graph': [ldProduct(p), crumbs([['Home', SITE + '/'], ['Shop', SITE + '/shop'], [p.name, prodUrl(p)]])]}};
+      return {title: p.name + ' — Buy in Nigeria | ' + BRAND, desc: trim(p.description, 155) + ' ' + '₦' + Math.round(skEff(p).price || 0).toLocaleString('en-NG') + '.', url: SERVER ? prodUrl(p) : SITE + '/', path: prodUrl(p).replace(SITE, ''),
+        type: 'product', pid: p.id, image: abs(p.image), ld: {'@context': 'https://schema.org', '@graph': [ldProduct(p), crumbs([['Home', SITE + '/'], ['Shop', SITE + '/shop'], [p.name, prodUrl(p)]])].concat(window.skAeoLd ? window.skAeoLd(p) : [])}};
     }
     if (pg === 'post') {
       const p = window.__skPost; if (!p) return null;
@@ -3020,6 +2904,7 @@ const zoneOf = st => st === 'Lagos' ? 'lagos' : st === INTL ? 'intl' : NG_STATES
     }
     const m = META[pg]; if (!m) return {title: BRAND, desc: META.home[1], url: SITE + '/', noindex: NOINDEX.includes(pg)};
     const path = ROUTES[pg] || '/', o = {title: m[0], desc: m[1], url: SERVER ? SITE + path : SITE + '/', path: path, noindex: false};
+    if (pg === 'home') { const gg = window.__skGeneral || {}, h0 = HOME0 || {}; o.title = gg.meta_title || gg.auto_title || h0.t || o.title; o.desc = gg.meta_desc || gg.auto_desc || h0.d || o.desc; }
     if (pg === 'catalog' && Array.isArray(window.PRODUCTS || PRODUCTS)) {
       const L = (window.PRODUCTS || PRODUCTS).slice(0, 50);
       o.ld = {'@context': 'https://schema.org', '@graph': [crumbs([['Home', SITE + '/'], ['Shop', SITE + '/shop']]), {'@type': 'ItemList', itemListElement: L.map((p, i) => ({'@type': 'ListItem', position: i + 1, url: prodUrl(p), name: p.name}))}]};
@@ -3027,6 +2912,7 @@ const zoneOf = st => st === 'Lagos' ? 'lagos' : st === INTL ? 'intl' : NG_STATES
     return o;
   }
   let t; const run = pg => { clearTimeout(t); t = setTimeout(() => { const o = forPage(pg || document.body.dataset.page || 'home'); if (o) apply(o); }, 30); };
+  window.skSeoRun = () => run();
 
   /* hook navigation + product/post opening without changing their behaviour */
   const nav = window.navigateTo; window.navigateTo = function (pg) { const r = nav.apply(this, arguments); run(pg); return r; };
@@ -3045,16 +2931,34 @@ const zoneOf = st => st === 'Lagos' ? 'lagos' : st === INTL ? 'intl' : NG_STATES
   function landing() {
     const s = window.__SK_SEO__, path = location.pathname; let tries = 0;
     const inv = Object.keys(ROUTES).find(k => ROUTES[k] !== '/' && ROUTES[k] === path);
+    const rm = () => { const el = $('sk-ssr'); if (el) el.remove(); };   // the server-sent copy of the page (for Google and slow phones) is removed once the shop page has taken over
     const go = () => {
-      if (s && s.route === 'product' && PRODUCTS.some(p => p.id === s.id)) return window.openPdp(s.id), true;
+      if (s && s.route === 'product' && PRODUCTS.some(p => p.id === s.id)) return window.openPdp(s.id), rm(), true;
       if (s && s.route === 'post' && X.posts.some(p => p.id === s.id)) return window.openPost(s.id), true;
-      if (inv) return window.navigateTo(inv), true;
-      return !s || !s.route || s.route === 'page';
+      if (inv) return window.navigateTo(inv), rm(), true;
+      if (!s || !s.route || s.route === 'page') return rm(), true;
+      return false;
     };
     const tick = () => { try { if (go()) return; } catch (_) {} if (++tries < 20) setTimeout(tick, 400); };
     if (s || inv) { const ready = () => setTimeout(tick, 50); document.readyState === 'complete' ? ready() : window.addEventListener('load', ready); }
   }
-  landing(); run('home');
+  /* Add to Cart / Buy Now on the server-sent product page: waits for the shop to load, then uses the normal cart */
+  window.skSsrGo = function (id, buy) {
+    let tries = 0;
+    const go = () => {
+      try {
+        if (typeof PRODUCTS !== 'undefined' && PRODUCTS.some(p => p.id === id)) {
+          const el = $('sk-ssr'); if (el) el.remove();
+          window.openPdp(id);
+          if (addToCart(id, 1) && buy) { const d = $('cart-drawer'); if (d && d.classList.contains('hidden')) toggleCartDrawer(); }
+          return;
+        }
+      } catch (_) {}
+      if (++tries < 40) setTimeout(go, 250);
+    };
+    go();
+  };
+  landing(); if (!(window.__SK_SEO__ && location.pathname !== '/')) run('home');   // product, shop and other server-sent pages keep their own title until the shop script takes over
   window.addEventListener('load', () => { alts(); const f = (location.hash || '').slice(1); if (f && META[f]) run(f); });
 })();
 
@@ -5127,7 +5031,7 @@ const redraw = () => { try { renderHomeFeatured(); } catch (e) {} };
 async function pull() {   // keeps an open page up to date by itself: new products, new best sellers, stock changes
   if (document.hidden || (typeof adminAuthed !== 'undefined' && adminAuthed)) return;
   try {
-    const r = await api('/products'); window.SK_FEATURED = r.featured || null; window.SK_SALES = r.sales || {}; window.SK_PTS = r.pts || {};
+    const r = await api('/products'); window.SK_FEATURED = r.featured || null; window.SK_SALES = r.sales || {}; window.SK_PTS = r.pts || {}; window.SK_SLUGS = r.slugs || window.SK_SLUGS || {};
     if (r.products.length && r.rev !== window.SK_REV) { PRODUCTS.splice(0, PRODUCTS.length, ...r.products); window.SK_REV = r.rev; try { renderCatalog(PRODUCTS); } catch (e) {} }
     redraw();
   } catch (e) {}
@@ -5398,7 +5302,7 @@ function applyFooter(g) {
   if (g.hours) list.insertAdjacentHTML('beforeend', `<li data-gs-extra="1" class="flex items-start gap-2"><i class="fa-regular fa-clock w-4 mt-0.5"></i><span>${E(g.hours)}</span></li>`);
 }
 function applyGeneral(g) {
-  if (!g) return; window.__skGeneral = g;
+  if (!g) return; window.__skGeneral = g; try { if (typeof window.skSeoRun === 'function' && document.body.dataset.page === 'home') window.skSeoRun(); } catch (e) {}
   if (g.logo) document.querySelectorAll('img[data-logo]').forEach(i => { i.src = g.logo; });
   const fv = $('favicon'); if (fv && (g.favicon || g.logo)) fv.href = g.favicon || g.logo;
   const t = $('app-title'); if (t) { if (!t.dataset.orig) t.dataset.orig = t.innerHTML; if (g.app_headline) t.textContent = g.app_headline; else t.innerHTML = t.dataset.orig; }
@@ -5448,7 +5352,7 @@ async function load() {
     `<input id="gs-site_url" class="adm-in" placeholder="https://www.skinsentials22.com.ng" autocomplete="off"><p class="text-[11px] text-brand-slate">Live address right now: <b id="gs-site-now">${E(r.site)}</b>. ${r.siteFromEnv ? 'The server file (.env) says ' + E(r.siteDefault) + '; an address saved here overrides it, and leaving this box empty goes back to it.' : 'Leave empty to use the address the server detects.'}</p>`)}
   ${sec('Logo and pictures', '', `${fld('logo', 'Logo', 'image', 'Shown in the header, footer and sign-in page. A PNG or JPG with a clean background works best.')}${fld('favicon', 'Browser tab icon (favicon)', 'image', 'A small square picture, 64 \u00d7 64 or larger. If empty, the logo is used.')}${fld('og_image', 'Share picture', 'image', 'Shown when a page without its own picture is shared on WhatsApp, Facebook or Google. 1200 \u00d7 630 works best.')}`)}
   ${sec('Search and tracking', 'Added to every page. Only paste IDs you own. If you use Analytics or the Pixel, mention them in your Privacy and Cookies text below.', [
-    txt('meta_title', 'Home page title in Google', 'Up to 70 characters. Empty keeps the original.', { max: 70, full: true }), txt('meta_desc', 'Home page description in Google', 'Up to 160 characters.', { area: 2, max: 160, full: true }),
+    txt('meta_title', 'Home page title in Google', 'Up to 70 characters (Google shows about 60). Leave it empty and the title is written for you from the departments you actually stock.', { max: 70, full: true }), txt('meta_desc', 'Home page description in Google', 'Up to 160 characters. Leave it empty and it is written for you from your products and brands.', { area: 2, max: 160, full: true }),
     txt('ga_id', 'Google Analytics 4 ID', 'Looks like G-XXXXXXXXXX.', { ph: 'G-XXXXXXXXXX' }), txt('fb_pixel', 'Meta (Facebook) Pixel ID', 'Numbers only.', { ph: '1234567890123456' }),
     txt('gsc_file', 'Search Console verification file', 'The file name Google gives you, like google0123456789abcdef.html. The site will serve it for you.'), txt('gsc_meta', 'Search Console verification tag', 'Or paste only the content value of the meta tag Google gives you.')].join(''), true)}
   ${sec('Email and alerts', 'Where order and payment alerts are sent, and how your emails look. A value saved here overrides the server file (.env); secrets are never shown again after saving.',
@@ -5697,5 +5601,615 @@ function boot() {
 if (document.readyState === 'complete') boot(); else window.addEventListener('load', boot);
 })();
 </script>
+<script>
+/* ===== SKIN QUIZ + CONSULTATION: everything comes from Admin > Skin Quiz ===== */
+(function () {
+  const g = id => document.getElementById(id);
+  const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  const say = m => { if (typeof showToast === 'function') showToast(m); };
+  const BASEU = (window.SK_API_BASE || '') + '/api';
+  let Q = null, step = 0, picks = [];
+  const waNum = () => String((window.SK_API && window.SK_API.cfg && window.SK_API.cfg.whatsapp) || '2349032078594').replace(/\D/g, '');
+  const prods = () => (typeof PRODUCTS !== 'undefined' && Array.isArray(PRODUCTS)) ? PRODUCTS : [];
+  const soldOut = p => typeof p.stock === 'number' && p.stock <= 0;
+  const words = s => String(s || '').split(/[,;\n]/).map(x => x.trim().toLowerCase()).filter(Boolean);
+  const price = p => typeof skPrice === 'function' ? skPrice(p, {small: true}) : '<span class="text-sm font-semibold">\u20a6' + Math.round(Number(p.price) || 0).toLocaleString('en-NG') + '</span>';
+  const btn = 'w-full text-left p-4 rounded-xl border border-brand-stone hover:border-brand-blue hover:bg-brand-mist/40 transition-all font-medium text-sm text-brand-navy flex justify-between items-center';
+
+  /* ---------- shop visitors: the quiz ---------- */
+  function matches() {
+    const n = Q.maxMatches || 3;
+    return prods().filter(p => p && !(p.hidden || p.draft) && !soldOut(p)).map(p => {
+      const hi = [p.name, p.tag, p.category, p.categoryLabel, p.dept, p.deptLabel, p.brand].join(' ').toLowerCase(), lo = [p.description, p.ingredients].join(' ').toLowerCase();
+      let s = 0, hit = 0;
+      picks.forEach(a => { let h = 0; words(a.tags).forEach(t => { if (hi.includes(t)) h += 3; else if (lo.includes(t)) h += 1; }); if (h) { hit++; s += Math.min(h, 6); } });
+      return {p, s, hit};
+    }).filter(x => x.s > 0).sort((a, b) => b.hit - a.hit || b.s - a.s).slice(0, n);
+  }
+  function renderQuiz() {
+    const b = g('quiz-body'); if (!b) return;
+    if (!Q) { b.innerHTML = '<p class="text-sm text-brand-slate">The quiz is not available right now. <button type="button" class="underline font-semibold" onclick="navigateTo(\'consult\')">Talk to our team instead</button>.</p>'; return; }
+    const n = Q.questions.length, bar = g('quiz-progress');
+    if (step >= n) { if (bar) bar.style.width = '100%'; return results(b); }
+    if (bar) bar.style.width = Math.round((step + 1) / n * 100) + '%';
+    const q = Q.questions[step];
+    b.innerHTML = (step === 0 ? `<div class="mb-6"><h1 class="font-serif text-2xl sm:text-3xl font-bold text-brand-navy">${E(Q.title)}</h1><p class="text-sm text-brand-slate mt-1">${E(Q.intro)}</p></div>` : '') +
+      `<span class="text-xs font-bold text-brand-blue uppercase tracking-widest">Question ${step + 1} of ${n}</span><h2 class="font-serif text-2xl sm:text-3xl font-bold text-brand-navy mt-1 mb-6">${E(q.q)}</h2><div class="space-y-3">` +
+      q.answers.map((a, i) => `<button type="button" data-qpick="${i}" class="${btn}"><span>${E(a.label)}</span><i class="fa-solid fa-chevron-right text-xs text-brand-slate"></i></button>`).join('') + '</div>' +
+      (step > 0 ? '<button type="button" data-qback class="mt-5 text-xs text-brand-slate hover:underline"><i class="fa-solid fa-arrow-left mr-1"></i>Back</button>' : '');
+  }
+  function results(b) {
+    const ms = matches();
+    const head = `<div class="text-center space-y-2 mb-6"><div class="w-12 h-12 bg-brand-mist text-brand-blue rounded-full flex items-center justify-center mx-auto text-xl"><i class="fa-solid fa-wand-magic-sparkles"></i></div><h2 class="font-serif text-3xl font-bold text-brand-navy">${E(Q.resultTitle)}</h2><p class="text-xs text-brand-slate max-w-md mx-auto">${E(Q.resultNote)}</p></div>`;
+    const cards = ms.length ? '<div class="space-y-4">' + ms.map((m, i) => { const p = m.p; return `<div class="bg-brand-ivory border border-brand-stone p-4 rounded-2xl flex gap-4 items-center">${p.image ? `<img src="${E(p.image)}" alt="${E(p.name)}" class="w-24 h-24 object-cover rounded-xl bg-white shrink-0" loading="lazy">` : ''}<div class="space-y-1 flex-1 min-w-0"><span class="text-[10px] font-bold text-brand-blue uppercase">${i === 0 ? 'Best match \u00b7 ' : ''}Fits ${m.hit} of ${picks.length} answers</span><h3 class="font-serif text-lg font-bold text-brand-navy">${E(p.name)}</h3><p class="text-xs text-brand-slate">${E(String(p.description || '').slice(0, 110))}</p>${price(p)}<div class="flex flex-wrap gap-2 pt-1"><button type="button" data-qadd="${E(p.id)}" class="bg-brand-navy hover:bg-brand-blue text-white text-xs font-semibold px-4 py-2 rounded-full">Add to Bag</button><button type="button" data-qview="${E(p.id)}" class="border border-brand-stone text-xs font-medium px-4 py-2 rounded-full hover:bg-brand-mist">View</button></div></div></div>`; }).join('') + '</div>'
+      : '<div class="bg-brand-ivory border border-brand-stone p-5 rounded-2xl text-sm text-brand-slate text-center">We could not find an exact match in the shop right now. Browse everything, or tell our team about your skin and we will recommend a routine.</div>';
+    b.innerHTML = head + cards + `<div class="pt-6 flex flex-col sm:flex-row gap-3">${ms.length > 1 ? '<button type="button" data-qaddall class="flex-1 bg-brand-navy hover:bg-brand-blue text-white py-3 rounded-full font-medium text-sm transition-colors shadow">Add all matches to Bag</button>' : ''}<button type="button" onclick="navigateTo(\'consult\')" class="flex-1 border border-brand-navy text-brand-navy py-3 rounded-full font-medium text-sm hover:bg-brand-mist">Talk to our team</button><button type="button" data-qreset class="px-6 py-3 border border-brand-stone rounded-full text-sm font-medium hover:bg-brand-mist transition-colors">Retake Quiz</button></div>`;
+    b.dataset.ids = JSON.stringify(ms.map(m => m.p.id));
+  }
+  document.addEventListener('click', e => {
+    const t = e.target.closest && e.target.closest('#quiz-body button'); if (!t || !Q) return; const b = g('quiz-body');
+    if (t.dataset.qpick != null) { picks[step] = Q.questions[step].answers[+t.dataset.qpick]; step++; renderQuiz(); }
+    else if ('qback' in t.dataset) { if (step > 0) { step--; picks.length = step; renderQuiz(); } }
+    else if ('qreset' in t.dataset) { step = 0; picks = []; renderQuiz(); }
+    else if (t.dataset.qadd) { if (typeof addToCart === 'function') addToCart(t.dataset.qadd); }
+    else if (t.dataset.qview) { if (typeof openPdp === 'function') openPdp(t.dataset.qview); }
+    else if ('qaddall' in t.dataset) { let ids = []; try { ids = JSON.parse(b.dataset.ids || '[]'); } catch (x) {} ids.forEach(id => { if (typeof addToCart === 'function') addToCart(id); }); if (typeof navigateTo === 'function') navigateTo('catalog'); }
+  });
+
+  /* ---------- shop visitors: the consultation form ---------- */
+  const fillSel = (id, arr) => { const s = g(id); if (!s) return; const cur = s.value; s.innerHTML = arr.map(v => `<option>${E(v)}</option>`).join(''); if (arr.indexOf(cur) > -1) s.value = cur; };
+  function renderConsult() {
+    const c = Q && Q.consult; if (!c) return; const set = (id, t) => { const el = g(id); if (el) el.textContent = t; };
+    set('cs-h1a', c.heading); set('cs-h1b', c.accent); set('cs-intro', c.intro); set('cs-form-title', c.formTitle); set('cs-btn-label', ' ' + c.button);
+    const ta = g('cs-concern'); if (ta) ta.placeholder = c.concernHint;
+    const dl = g('dl-skin-cs'); if (dl) dl.innerHTML = c.skinTypes.map(v => `<option value="${E(v)}">`).join('');
+    fillSel('cs-mode', c.modes); fillSel('cs-time', c.times);
+  }
+  window.submitConsult = function () {
+    const v = id => ((g(id) || {}).value || '').trim();
+    if (v('cs-name').length < 2) return say('Please enter your name');
+    if (v('cs-phone').replace(/\D/g, '').length < 7) return say('Please enter a valid phone or WhatsApp number');
+    const text = `Hello SKINSENTIALS22, I would like a skin consultation.\nName: ${v('cs-name')}\nPhone: ${v('cs-phone')}\nSkin type: ${v('cs-skin') || 'Not sure'}\nPreferred: ${v('cs-mode')}, ${v('cs-time')}\nConcerns: ${v('cs-concern') || 'Not specified'}`;
+    const a = document.createElement('a'); a.href = 'https://wa.me/' + waNum() + '?text=' + encodeURIComponent(text); a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();   // uses the WhatsApp number from Admin, and is not blocked as a pop-up
+    say('Opening WhatsApp to send your request');
+  };
+  async function load() {
+    try { const r = await fetch(BASEU + '/quiz'); const j = await r.json(); Q = j && j.quiz && Array.isArray(j.quiz.questions) ? j.quiz : null; } catch (e) { Q = null; }
+    step = 0; picks = []; renderQuiz(); renderConsult();
+  }
+
+  /* ---------- admin: Skin Quiz tab ---------- */
+  let QA = null, QD = null;
+  const adm = (p, o) => window.skCall(p, Object.assign({admin: true}, o || {}));
+  const inp = 'adm-in', card = 'bg-white border border-brand-stone rounded-xl p-5 space-y-3', mini = 'border border-brand-stone text-[11px] font-medium px-3 py-1.5 rounded-full hover:bg-brand-mist';
+  const fld = (label, html, hint) => `<label class="text-xs text-brand-slate block">${label}${html}${hint ? `<span class="block text-[11px] mt-1">${hint}</span>` : ''}</label>`;
+  const val = (k, max) => `class="${inp}" maxlength="${max}" data-f="${k}" value="${E(QA[k])}"`;
+  function qaRender() {
+    const root = g('qa-body'); if (!root || !QA) return; const c = QA.consult;
+    const cv = (k, max) => `class="${inp}" maxlength="${max}" data-c="${k}" value="${E(c[k])}"`, cl = k => `<textarea rows="5" class="${inp}" data-cl="${k}">${E(c[k].join('\n'))}</textarea>`;
+    root.innerHTML = `
+    <div class="${card}"><h2 class="font-semibold text-sm text-brand-navy">Quiz page</h2><div class="grid sm:grid-cols-2 gap-3">
+      ${fld('Quiz title', `<input ${val('title', 100)}>`)}${fld('Products shown in the result (1 to 6)', `<input type="number" min="1" max="6" class="${inp}" data-f="maxMatches" value="${E(QA.maxMatches)}">`)}
+      <div class="sm:col-span-2">${fld('Short introduction', `<input ${val('intro', 300)}>`)}</div>
+      ${fld('Result heading', `<input ${val('resultTitle', 100)}>`)}${fld('Note under the result heading', `<input ${val('resultNote', 300)}>`)}</div></div>
+    <div class="${card}"><h2 class="font-semibold text-sm text-brand-navy">Questions and answers</h2>
+      <p class="text-xs text-brand-slate">Each answer has <b>matching words</b>, separated by commas. After the quiz, every product in stock is scored: a word found in the product name, type, brand or tag counts most, a word found in the description or ingredients counts less. The best-scoring products are shown, so the quiz always recommends real products from your shop. Example for \u201cOily\u201d: <i>oily, niacinamide, salicylic, gel</i>.</p>
+      ${QA.questions.map((q, i) => `<div class="border border-brand-stone rounded-xl p-4 space-y-3"><div class="flex flex-wrap gap-2 items-center"><span class="text-xs font-bold text-brand-blue">Question ${i + 1}</span><span class="flex-1"></span>
+        <button type="button" data-act="up" data-i="${i}" class="${mini}" ${i === 0 ? 'disabled' : ''}>\u2191 Up</button><button type="button" data-act="down" data-i="${i}" class="${mini}" ${i === QA.questions.length - 1 ? 'disabled' : ''}>\u2193 Down</button><button type="button" data-act="delq" data-i="${i}" class="${mini} text-red-600">Delete question</button></div>
+        <input class="${inp}" maxlength="200" placeholder="The question" data-qt="${i}" value="${E(q.q)}">
+        ${q.answers.map((a, j) => `<div class="grid sm:grid-cols-[1fr_1.4fr_auto] gap-2 items-center"><input class="${inp}" maxlength="150" placeholder="Answer shown to the customer" data-at="${i}.${j}" data-k="label" value="${E(a.label)}"><input class="${inp}" maxlength="400" placeholder="Matching words, e.g. dry, hydrat, ceramide" data-at="${i}.${j}" data-k="tags" value="${E(a.tags)}"><button type="button" data-act="dela" data-i="${i}" data-j="${j}" class="${mini} text-red-600" ${q.answers.length <= 2 ? 'disabled title="A question needs at least 2 answers"' : ''}>Remove</button></div>`).join('')}
+        <button type="button" data-act="adda" data-i="${i}" class="${mini}" ${q.answers.length >= 12 ? 'disabled' : ''}>+ Add an answer</button></div>`).join('')}
+      <button type="button" data-act="addq" class="${mini}" ${QA.questions.length >= 30 ? 'disabled' : ''}>+ Add a question</button></div>
+    <div class="${card}"><h2 class="font-semibold text-sm text-brand-navy">Consultation page</h2><p class="text-xs text-brand-slate">The consultation request opens WhatsApp with the number set in Settings or General.</p><div class="grid sm:grid-cols-2 gap-3">
+      ${fld('Heading (first part)', `<input ${cv('heading', 80)}>`)}${fld('Heading (highlighted part)', `<input ${cv('accent', 80)}>`)}
+      <div class="sm:col-span-2">${fld('Introduction', `<textarea rows="3" class="${inp}" maxlength="400" data-c="intro">${E(c.intro)}</textarea>`)}</div>
+      ${fld('Form title', `<input ${cv('formTitle', 80)}>`)}${fld('Button text', `<input ${cv('button', 60)}>`)}
+      <div class="sm:col-span-2">${fld('Hint inside the concerns box', `<input ${cv('concernHint', 160)}>`)}</div>
+      ${fld('Skin types (one per line)', cl('skinTypes'))}${fld('Ways to talk (one per line)', cl('modes'))}${fld('Times of day (one per line)', cl('times'))}</div></div>
+    <div class="${card}"><div class="flex flex-wrap gap-2 items-center"><button type="button" data-act="save" class="bg-brand-navy hover:bg-brand-blue text-white text-xs font-semibold px-6 py-2.5 rounded-full">Save quiz and consultation</button><button type="button" data-act="preview" class="${mini}">Open the quiz page</button><button type="button" data-act="reset" class="${mini}">Fill in the built-in questions</button><span id="qa-msg" role="status" class="text-xs text-brand-navy"></span></div>
+      <p class="text-[11px] text-brand-slate">Nothing changes on the website until you press Save. Quiz answers are not stored; the page only uses them to pick products.</p></div>`;
+  }
+  const msg = t => { const n = g('qa-msg'); if (n) n.textContent = t || ''; };
+  async function qaLoad() {
+    const root = g('qa-body'); if (!root) return;
+    try { const r = await adm('/admin/quiz'); QA = r.quiz; QD = r.defaults; qaRender(); } catch (e) { root.innerHTML = `<p class="text-sm text-red-600">${E(e.message)}</p>`; }
+  }
+  function qaInput(e) {
+    const t = e.target; if (!QA) return;
+    if (t.dataset.f) QA[t.dataset.f] = t.type === 'number' ? t.value : t.value;
+    else if (t.dataset.qt != null) QA.questions[+t.dataset.qt].q = t.value;
+    else if (t.dataset.at) { const [i, j] = t.dataset.at.split('.').map(Number); QA.questions[i].answers[j][t.dataset.k] = t.value; }
+    else if (t.dataset.c) QA.consult[t.dataset.c] = t.value;
+    else if (t.dataset.cl) QA.consult[t.dataset.cl] = t.value.split(/\r?\n/);
+  }
+  async function qaClick(e) {
+    const t = e.target.closest('[data-act]'); if (!t || !QA) return; const a = t.dataset.act, i = +t.dataset.i, j = +t.dataset.j, qs = QA.questions;
+    if (a === 'addq') qs.push({q: '', answers: [{label: '', tags: ''}, {label: '', tags: ''}]});
+    else if (a === 'delq') { if (qs.length <= 1) return say('The quiz needs at least one question'); if (!confirm('Delete this question?')) return; qs.splice(i, 1); }
+    else if (a === 'up' && i > 0) [qs[i - 1], qs[i]] = [qs[i], qs[i - 1]];
+    else if (a === 'down' && i < qs.length - 1) [qs[i + 1], qs[i]] = [qs[i], qs[i + 1]];
+    else if (a === 'adda') qs[i].answers.push({label: '', tags: ''});
+    else if (a === 'dela') qs[i].answers.splice(j, 1);
+    else if (a === 'reset') { if (!confirm('Replace what is on this page with the built-in questions? Nothing is saved until you press Save.')) return; QA = JSON.parse(JSON.stringify(QD)); msg('Built-in questions loaded. Press Save to publish them.'); }
+    else if (a === 'preview') { if (typeof navigateTo === 'function') navigateTo('quiz'); return; }
+    else if (a === 'save') {
+      for (let n = 0; n < qs.length; n++) { if (!String(qs[n].q).trim()) return msg(`Question ${n + 1} has no text. Fill it in or delete it.`); if (qs[n].answers.filter(x => String(x.label).trim()).length < 2) return msg(`Question ${n + 1} needs at least 2 answers.`); }
+      t.disabled = true; msg('Saving\u2026');
+      try { const r = await adm('/admin/quiz', {method: 'PUT', body: {quiz: QA}}); QA = r.quiz; Q = r.quiz; step = 0; picks = []; renderQuiz(); renderConsult(); qaRender(); msg('Saved. The quiz and consultation page are updated.'); }
+      catch (err) { msg(err.message); t.disabled = false; }
+      return;
+    }
+    qaRender();
+  }
+  function buildQuizAdmin() {
+    const nav = document.querySelector('[data-tab=hero]'); if (!nav || g('tab-quiz')) return; const pane = g('tab-hero').parentElement;
+    nav.insertAdjacentHTML('afterend', `<button data-tab="quiz" onclick="adminTab('quiz');skQuizLoad()" class="adm-tab-btn text-left text-sm px-3 py-2 rounded-lg text-gray-300 hover:bg-white/10"><i class="fa-solid fa-clipboard-question w-5"></i>Skin Quiz</button>`);
+    pane.insertAdjacentHTML('beforeend', `<div id="tab-quiz" class="admin-tab space-y-6 hidden"><h1 class="font-serif text-3xl font-bold text-brand-navy">Skin Quiz &amp; Consultation</h1><div id="qa-body" class="space-y-6"><p class="text-sm text-brand-slate">Loading\u2026</p></div></div>`);
+    const root = g('qa-body'); root.addEventListener('input', qaInput); root.addEventListener('click', qaClick);
+  }
+  window.skQuizLoad = qaLoad;
+  const _ba = window.buildAdmin;
+  if (typeof _ba === 'function') window.buildAdmin = function () { const r = _ba.apply(this, arguments); try { buildQuizAdmin(); } catch (e) { console.error(e); } return r; };
+  try { buildQuizAdmin(); } catch (e) { console.error(e); }
+  load();
+})();
+</script>
+<script>
+/* ===== HOME HEADER: text, pictures and display style come from Admin > Home Header ===== */
+(function () {
+  const $ = id => document.getElementById(id);
+  const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  const PG = {home: '/', catalog: '/shop', 'video-hub': '/videos', quiz: '/skin-quiz', consult: '/skin-consultation', ingredients: '/ingredients', giftcard: '/gift-cards', brands: '/brands', blog: '/journal', glow: '/glow-rewards'};
+  let H = window.__SK_HERO__ || null, cur = 0, timer = null, busy = false, over = false, drag = null, moved = false;
+  const reduced = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const root = () => document.querySelector('#page-home > div');
+  const slides = () => H ? H.slides.filter(s => s.on) : [];
+  const qa = sel => Array.prototype.slice.call(document.querySelectorAll(sel));
+
+  /* the same markup the server sends, so the first header looks identical before and after the script runs */
+  const href = l => l.indexOf('page:') === 0 ? PG[l.slice(5)] : l;
+  const btn = (x, primary, L) => !x || !x.label ? '' : `<a href="${E(href(x.link))}" ${x.link.indexOf('page:') === 0 ? `onclick="event.preventDefault();navigateTo('${E(x.link.slice(5))}')"` : /^https?:/i.test(x.link) && x.link.indexOf(location.origin) !== 0 ? 'rel="noopener"' : ''} class="${primary ? (L ? 'bg-white text-brand-navy hover:bg-brand-mist' : 'bg-brand-navy hover:bg-brand-blue text-white') + ' px-8 py-4 rounded-full font-medium tracking-wide transition-all duration-300 shadow-lg hover:shadow-xl text-center' : (L ? 'border border-white text-white hover:bg-white hover:text-brand-navy' : 'border border-brand-navy text-brand-navy hover:bg-brand-navy hover:text-white') + ' px-8 py-4 rounded-full font-medium tracking-wide transition-all duration-300 text-center'}">${E(x.label)}</a>`;
+  const inner = (s, tag) => {
+    const L = s.tone === 'light', c = s.align === 'center';
+    return (s.badge ? `<span class="inline-block px-3 py-1 ${L ? 'bg-white/15 text-white' : 'bg-brand-mist text-brand-blue'} text-xs font-semibold uppercase tracking-widest rounded-full">${E(s.badge)}</span>` : '') +
+      `<${tag} class="font-serif text-4xl sm:text-5xl lg:text-6xl font-bold leading-tight ${L ? 'text-white' : 'text-brand-navy'}">${E(s.title)}${s.accent ? `<br><span class="italic font-normal ${L ? 'text-white/80' : 'text-brand-blue'}">${E(s.accent)}</span>` : ''}</${tag}>` +
+      (s.text ? `<p class="${L ? 'text-white/85' : 'text-brand-slate'} text-base sm:text-lg max-w-xl font-light leading-relaxed ${c ? 'mx-auto' : ''}">${E(s.text)}</p>` : '') +
+      (s.b1.label || s.b2.label ? `<div class="flex flex-col sm:flex-row gap-4 pt-2 ${c ? 'justify-center' : ''}">${btn(s.b1, true, L)}${btn(s.b2, false, L)}</div>` : '');
+  };
+  const overlay = s => { const o = (H.overlay || 0) / 100, c = s.tone === 'light' ? '10,17,30' : '244,241,234'; return `linear-gradient(90deg,rgba(${c},${o}) 0%,rgba(${c},${(o * .7).toFixed(2)}) 55%,rgba(${c},${(o * .25).toFixed(2)}) 100%)`; };
+
+  function css() {
+    if ($('hh-css')) return;
+    const st = document.createElement('style'); st.id = 'hh-css';
+    st.textContent = '#hh-t{display:grid;overflow:hidden;padding:10px;margin:-10px}#hh-t>.hh-p{grid-area:1/1;visibility:hidden}#hh-bg{overflow:hidden}#hh-bg>.hh-p{position:absolute;inset:0;visibility:hidden}' +
+      '.hh-p.on,.hh-p.out{visibility:visible!important}.hh-p.top{z-index:2}@keyframes hhkb{from{transform:scale(1)}to{transform:scale(1.13)}}.hh-kb #hh-bg>.hh-p.on img{animation:hhkb 14s ease-in-out infinite alternate}' +
+      '#hh-ui{position:absolute;inset:0;z-index:20;pointer-events:none}#hh-ui .hh-arr{pointer-events:auto;position:absolute;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:9999px;background:rgba(255,255,255,.88);color:#0A111E;border:1px solid rgba(10,17,30,.12);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.12);opacity:.0;transition:opacity .2s}' +
+      '#hh-root:hover #hh-ui .hh-arr,#hh-ui .hh-arr:focus-visible{opacity:1}@media(hover:none){#hh-ui .hh-arr{opacity:.85;width:36px;height:36px}}#hh-ui .hh-prev{left:10px}#hh-ui .hh-next{right:10px}#hh-ui #hero-dots{pointer-events:auto}#hh-root{touch-action:pan-y}#hh-root.hh-swipe{cursor:grab}@media(prefers-reduced-motion:reduce){.hh-kb #hh-bg>.hh-p.on img{animation:none}}';
+    document.head.appendChild(st);
+  }
+
+  function stop() { clearInterval(timer); timer = null; }
+  function start() {
+    stop(); const n = slides().length;
+    if (!H || !H.autoplay || n < 2 || reduced() || H.mode === 'list' || H.mode === 'static') return;
+    timer = setInterval(() => { if (document.hidden || busy || (H.pause && over) || document.body.dataset.page !== 'home') return; go(cur + 1, 1); }, Math.max(3, H.interval || 6) * 1000);
+  }
+  function dots() { qa('#hero-dots button').forEach((b, k) => { b.classList.toggle('on', k === cur); b.setAttribute('aria-current', k === cur ? 'true' : 'false'); }); }
+
+  function kf(mode, d) {
+    const X = p => 'translateX(' + p + '%)', Y = p => 'translateY(' + p + '%)', R = 'perspective(900px) rotateY(';
+    switch (mode) {
+      case 'slide': case 'swipe': return {i: [{transform: X(d * 100)}, {transform: 'none'}], o: [{transform: 'none'}, {transform: X(-d * 100)}]};
+      case 'vertical': return {i: [{transform: Y(d * 100)}, {transform: 'none'}], o: [{transform: 'none'}, {transform: Y(-d * 100)}]};
+      case 'zoom': return {i: [{opacity: 0, transform: 'scale(1.18)'}, {opacity: 1, transform: 'none'}], o: [{opacity: 1, transform: 'none'}, {opacity: 0, transform: 'scale(.88)'}]};
+      case 'kenburns': return {i: [{opacity: 0, transform: 'translateY(14px)'}, {opacity: 1, transform: 'none'}], o: [{opacity: 1}, {opacity: 0}]};
+      case 'flip': return {i: [{opacity: 0, transform: R + (-d * 90) + 'deg)'}, {opacity: 1, transform: R + '0deg)'}], o: [{opacity: 1, transform: R + '0deg)'}, {opacity: 0, transform: R + (d * 90) + 'deg)'}]};
+      case 'reveal': return {i: [{clipPath: d > 0 ? 'inset(0 100% 0 0)' : 'inset(0 0 0 100%)'}, {clipPath: 'inset(0 0 0 0)'}], o: [{opacity: 1}, {opacity: 1}]};
+      case 'stack': return {i: [{opacity: .4, transform: 'scale(.92) translateY(18px)'}, {opacity: 1, transform: 'none'}], o: [{opacity: 1, transform: 'none'}, {opacity: 0, transform: 'translateX(' + (-d * 120) + '%) rotate(' + (-d * 10) + 'deg)'}]};
+      default: return {i: [{opacity: 0}, {opacity: 1}], o: [{opacity: 1}, {opacity: 0}]};
+    }
+  }
+  function swap(out, inn, dir, dur) {
+    if (!out || !inn) return;
+    out.classList.remove('on'); out.classList.add('out'); inn.classList.add('on'); (H.mode === 'stack' ? out : inn).classList.add('top');
+    inn.removeAttribute('aria-hidden'); out.setAttribute('aria-hidden', 'true');
+    const done = () => { out.classList.remove('out', 'top'); inn.classList.remove('top'); };
+    if (!dur || !inn.animate) return done();
+    const k = kf(H.mode, dir), opt = {duration: dur, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both'};
+    const ai = inn.animate(k.i, opt), ao = out.animate(k.o, opt);
+    ao.onfinish = () => { done(); try { ai.cancel(); ao.cancel(); } catch (e) {} };
+  }
+  function go(to, dir, user) {
+    const n = slides().length; if (!H || n < 2 || busy || H.mode === 'static' || H.mode === 'list') return;
+    to = (to + n) % n; if (to === cur) return; dir = dir || (to > cur ? 1 : -1);
+    const dur = reduced() ? 0 : 850, A = qa('#hh-bg>.hh-p'), B = qa('#hh-t>.hh-p'); busy = true;
+    [A, B].forEach(set => swap(set[cur], set[to], dir, dur));
+    cur = to; dots(); setTimeout(() => { busy = false; }, dur + 40); if (user) start();
+  }
+  window.skHeroGo = (i, user) => go(i, 0, user);
+
+  function follow(dx) { qa('#hh-bg>.hh-p.on,#hh-t>.hh-p.on').forEach(e => { e.style.transition = 'none'; e.style.transform = 'translateX(' + (dx * .55) + 'px)'; e.style.opacity = String(Math.max(.35, 1 - Math.abs(dx) / 700)); }); }
+  function unfollow() { qa('#hh-bg>.hh-p,#hh-t>.hh-p').forEach(e => { e.style.transition = 'transform .25s,opacity .25s'; e.style.transform = ''; e.style.opacity = ''; setTimeout(() => { e.style.transition = ''; }, 280); }); }
+
+  function wire(r) {
+    r.onmouseenter = () => { over = true; }; r.onmouseleave = () => { over = false; }; r.onfocusin = () => { over = true; }; r.onfocusout = () => { over = false; };
+    r.onpointerdown = e => { if (slides().length < 2 || H.mode === 'list' || H.mode === 'static' || (e.target.closest && e.target.closest('a,button,input,select,textarea,#fg-wrap,#hh-ui'))) return; drag = {x: e.clientX, y: e.clientY, dx: 0, live: false}; moved = false; };
+    r.onpointermove = e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (!drag.live) { if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.4) drag.live = true; else if (Math.abs(dy) > 14) { drag = null; return; } } if (drag.live) { drag.dx = dx; moved = true; if (H.mode === 'swipe') follow(dx); } };
+    const end = () => { if (!drag) return; const d = drag; drag = null; if (!d.live) return; if (Math.abs(d.dx) > 50) { if (H.mode === 'swipe') unfollow(); go(cur + (d.dx < 0 ? 1 : -1), d.dx < 0 ? 1 : -1, true); } else unfollow(); };
+    r.onpointerup = end; r.onpointercancel = end;
+    r.addEventListener('click', e => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
+  }
+
+  function clearOld() { ['hero-bg', 'hero-dots', 'hh-bg', 'hh-ui', 'hh-list'].forEach(id => { const el = $(id); if (el) el.remove(); }); }
+  function build() {
+    const r = root(), copy = $('hero-copy'), sl = slides(); if (!r || !copy || !H || !sl.length) return;
+    css(); clearOld(); try { clearInterval(ht); } catch (e) {}
+    r.id = 'hh-root'; r.classList.toggle('hh-kb', H.mode === 'kenburns'); r.classList.toggle('hh-swipe', H.mode === 'swipe');
+    const wrap = r.querySelector(':scope > .max-w-7xl'); if (wrap) wrap.classList.add('relative', 'z-10');
+    const multi = sl.length > 1 && H.mode !== 'static' && H.mode !== 'list', shown = multi ? sl : [sl[0]];
+    const bg = document.createElement('div'); bg.id = 'hh-bg'; bg.className = 'absolute inset-0 z-0'; bg.setAttribute('aria-hidden', 'true');
+    bg.innerHTML = shown.map((s, i) => `<div class="hh-p ${i ? '' : 'on'}" data-i="${i}">${s.image ? `<img src="${E(s.image)}" alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} class="absolute inset-0 w-full h-full object-cover"><div class="absolute inset-0" style="background:${overlay(s)}"></div>` : ''}</div>`).join('');
+    r.prepend(bg);
+    copy.removeAttribute('data-hh'); copy.innerHTML = `<div id="hh-t" ${multi ? 'role="group" aria-roledescription="carousel" aria-label="Featured"' : ''}>${shown.map((s, i) => `<div class="hh-p space-y-6 ${i ? '' : 'on'} ${s.align === 'center' ? 'text-center' : ''}" data-i="${i}" ${i ? 'aria-hidden="true"' : ''}>${inner(s, i ? 'h2' : 'h1')}</div>`).join('')}</div>`;
+    cur = 0;
+    if (multi) {
+      const ui = document.createElement('div'); ui.id = 'hh-ui';
+      ui.innerHTML = (H.arrows ? '<button type="button" class="hh-arr hh-prev" aria-label="Previous"><i class="fa-solid fa-chevron-left"></i></button><button type="button" class="hh-arr hh-next" aria-label="Next"><i class="fa-solid fa-chevron-right"></i></button>' : '') +
+        (H.dots ? `<div id="hero-dots" class="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2">${shown.map((s, i) => `<button type="button" aria-label="Header ${i + 1}"></button>`).join('')}</div>` : '');
+      r.appendChild(ui);
+      const p = ui.querySelector('.hh-prev'), n = ui.querySelector('.hh-next'); if (p) p.onclick = () => go(cur - 1, -1, true); if (n) n.onclick = () => go(cur + 1, 1, true);
+      qa('#hero-dots button').forEach((b, i) => { b.onclick = () => go(i, i > cur ? 1 : -1, true); }); dots(); wire(r);
+    }
+    if (H.mode === 'list' && sl.length > 1) {   // every header as its own banner, one below the other
+      const list = document.createElement('div'); list.id = 'hh-list';
+      list.innerHTML = sl.slice(1).map(s => `<section class="relative overflow-hidden bg-gradient-to-b from-brand-ivory to-brand-warm py-14 lg:py-20">${s.image ? `<img src="${E(s.image)}" alt="" loading="lazy" class="absolute inset-0 w-full h-full object-cover"><div class="absolute inset-0" style="background:${overlay(s)}"></div>` : ''}<div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"><div class="max-w-2xl space-y-6 ${s.align === 'center' ? 'text-center mx-auto' : ''}">${inner(s, 'h2')}</div></div></section>`).join('');
+      r.insertAdjacentElement('afterend', list);
+    }
+    start();
+  }
+  window.skHeroRebuild = cfg => { H = cfg; busy = false; build(); };
+
+  /* the old picture-only slideshow must not fight with this one */
+  const ob = window.buildHero;
+  window.buildHero = function () { if (H && slides().length) return; return typeof ob === 'function' ? ob.apply(this, arguments) : undefined; };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) start(); });
+  if (H) build();
+})();
+</script>
+
+<script>
+/* ===== VISITOR TRACKING (first-party, no cookies) + WELCOME OFFER + ANSWER BLOCKS ===== */
+(function () {
+  const $ = id => document.getElementById(id);
+  const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  const BASE = (window.SK_API_BASE || '');
+  const ls = {get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }};
+  const ss = {get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {}}};
+  const rid = () => { try { const a = new Uint8Array(10); crypto.getRandomValues(a); return Array.from(a, b => (b % 36).toString(36)).join(''); } catch (e) { return (Math.random().toString(36) + '0000000000').slice(2, 12) + Date.now().toString(36); } };
+
+  /* ---------- who is visiting: a random id in this browser, no cookies, no IP stored ---------- */
+  const off = navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.globalPrivacyControl === true;
+  let vid = ls.get('sk_vid'), newV = false; if (!vid) { vid = rid(); ls.set('sk_vid', vid); newV = true; }
+  let sid = ss.get('sk_sid'), first = false; const lastAct = +(ss.get('sk_sat') || 0);
+  if (!sid || Date.now() - lastAct > 30 * 60000) { sid = rid(); ss.set('sk_sid', sid); first = true; }
+  ss.set('sk_sat', String(Date.now()));
+  window.skVid = () => vid; window.skSid = () => sid;
+  const isAdmin = () => { try { return !!sessionStorage.getItem('sk22adm'); } catch (e) { return false; } };
+  const tz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } })();
+  const utm = (() => { try { const q = new URLSearchParams(location.search); return {s: q.get('utm_source') || q.get('ref') || '', m: q.get('utm_medium') || ''}; } catch (e) { return {}; } })();
+
+  function send(ev, extra) {
+    if (off || isAdmin()) return;
+    const p = Object.assign({ev: ev, vid: vid, sid: sid, w: innerWidth, tz: tz, p: location.pathname}, extra || {});
+    try { fetch(BASE + '/api/track', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(p), keepalive: true}).catch(() => {}); } catch (e) {}
+  }
+  let lastKey = '';
+  window.skTrackPage = function (o) {
+    if (!o || o.noindex && /^\/(admin|account)/.test(o.path || '')) return;
+    const key = (o.path || location.pathname) + '|' + (o.pid || ''); if (key === lastKey) return; lastKey = key;
+    const f = first; first = false; ss.set('sk_sat', String(Date.now()));
+    send('pv', {p: o.path || location.pathname, first: f, r: f ? document.referrer : '', u: f ? utm : undefined, nv: newV ? 1 : 0});
+    if (o.pid) send('prod', {p: o.path, pid: String(o.pid)});
+  };
+  const wrap = (name, fn) => { const o = window[name]; if (typeof o === 'function' && !o.__sk) { const w = function () { const r = o.apply(this, arguments); try { fn(r, arguments); } catch (e) {} return r; }; w.__sk = 1; window[name] = w; } };
+  wrap('addToCart', (r, a) => { if (r !== false) { let v = 0; try { const p = PRODUCTS.find(x => x.id === a[0]); v = p ? Math.round((typeof skEff === 'function' ? skEff(p).price : p.price) || 0) : 0; } catch (e) {} send('cart', {pid: String(a[0]), val: v}); } });
+  wrap('checkout', () => send('chk'));
+
+  /* ---------- real-visitor speed (Core Web Vitals) ---------- */
+  const vit = {}; let cls = 0, inp = 0, sent = false;
+  try { new PerformanceObserver(l => { const e = l.getEntries(), x = e[e.length - 1]; if (x) vit.lcp = x.renderTime || x.loadTime || x.startTime; }).observe({type: 'largest-contentful-paint', buffered: true}); } catch (e) {}
+  try { new PerformanceObserver(l => { for (const x of l.getEntries()) if (!x.hadRecentInput) cls += x.value; vit.cls = cls; }).observe({type: 'layout-shift', buffered: true}); } catch (e) {}
+  try { new PerformanceObserver(l => { for (const x of l.getEntries()) if (x.interactionId && x.duration > inp) { inp = x.duration; vit.inp = inp; } }).observe({type: 'event', buffered: true, durationThreshold: 16}); } catch (e) {}
+  try { const n = performance.getEntriesByType('navigation')[0]; if (n) vit.ttfb = n.responseStart; } catch (e) {}
+  const flush = () => { if (sent || off || isAdmin() || vit.lcp == null) return; sent = true; try { navigator.sendBeacon(BASE + '/api/track', new Blob([JSON.stringify({ev: 'vit', vid: vid, sid: sid, w: innerWidth, v: vit})], {type: 'application/json'})); } catch (e) {} };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); }); addEventListener('pagehide', flush);
+
+  /* ---------- welcome offer: turns a visitor into a subscriber (and then a customer) ---------- */
+  function offer() {
+    const O = window.__SK_OFFER__; if (!O || !O.on || isAdmin()) return;
+    const last = +(ls.get('sk_offer') || 0); if (ls.get('sk_offer_done') || (last && Date.now() - last < O.repeatDays * 864e5)) return;
+    let shown = false;
+    const ok = () => { const pg = document.body.dataset.page; if (pg === 'admin' || pg === 'account') return false; const d = $('cart-drawer'); if (d && !d.classList.contains('hidden')) return false; return !document.getElementById('sk-offer'); };
+    function close() { const m = $('sk-offer'); if (m) m.remove(); document.removeEventListener('keydown', esc); }
+    function esc(e) { if (e.key === 'Escape') close(); }
+    function show() {
+      if (shown || !ok()) return; shown = true; ls.set('sk_offer', String(Date.now()));
+      const m = document.createElement('div'); m.id = 'sk-offer'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-labelledby', 'sk-offer-h');
+      m.style.cssText = 'position:fixed;inset:0;z-index:2147483200;background:rgba(10,17,30,.55);display:flex;align-items:center;justify-content:center;padding:16px';
+      m.innerHTML = `<div style="background:#fff;border-radius:24px;max-width:420px;width:100%;padding:28px;position:relative;box-shadow:0 24px 70px rgba(0,0,0,.35);font-family:inherit">
+        <button type="button" id="sk-offer-x" aria-label="Close" style="position:absolute;top:12px;right:14px;width:34px;height:34px;border-radius:9999px;border:0;background:#f4f1ea;font-size:18px;cursor:pointer">&times;</button>
+        <div id="sk-offer-body"><h2 id="sk-offer-h" style="font:700 24px/1.25 Georgia,serif;color:#0A111E;margin:0 28px 8px 0">${E(O.headline)}</h2><p style="color:#475569;font-size:14px;line-height:1.55;margin:0 0 16px">${E(O.text)}</p>
+        <div role="group"><label for="sk-offer-in" style="position:absolute;left:-9999px">Email address</label><input id="sk-offer-in" type="email" inputmode="email" autocomplete="email" placeholder="Your email address" style="width:100%;box-sizing:border-box;padding:13px 16px;border:1px solid #D8D4CB;border-radius:9999px;font-size:15px;outline:none"><p id="sk-offer-err" role="alert" style="color:#b91c1c;font-size:12px;margin:6px 4px 0;min-height:16px"></p>
+        <button type="button" id="sk-offer-go" style="width:100%;margin-top:6px;padding:14px;border:0;border-radius:9999px;background:#0A111E;color:#fff;font-weight:600;font-size:15px;cursor:pointer">${E(O.button)}</button></div>
+        <p style="color:#94a3b8;font-size:11px;margin:12px 0 0;text-align:center">No spam. Unsubscribe any time.</p></div></div>`;
+      document.body.appendChild(m); document.addEventListener('keydown', esc);
+      const inp = $('sk-offer-in'); setTimeout(() => { try { inp.focus(); } catch (e) {} }, 50);
+      $('sk-offer-x').onclick = close; m.addEventListener('click', e => { if (e.target === m) close(); });
+      const submit = async () => {
+        const em = inp.value.trim(), er = $('sk-offer-err'); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) { er.textContent = 'Please enter a valid email address.'; return; }
+        const b = $('sk-offer-go'); b.disabled = true; b.textContent = 'Sending...'; er.textContent = '';
+        try {
+          const r = await fetch(BASE + '/api/subscribe', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({email: em, source: 'welcome-offer'})}); const j = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(j.error || 'Could not subscribe. Please try again.');
+          ls.set('sk_offer_done', '1'); send('lead');
+          $('sk-offer-body').innerHTML = `<h2 style="font:700 24px/1.25 Georgia,serif;color:#0A111E;margin:0 28px 10px 0">You are in!</h2><p style="color:#475569;font-size:14px;line-height:1.55;margin:0 0 14px">${E(O.success)}</p>` +
+            (O.code ? `<div style="background:#EAEFF8;border:1px dashed #1B4998;border-radius:14px;padding:12px;text-align:center;margin-bottom:14px"><div style="font-size:11px;color:#475569">Your code</div><div style="font:700 20px monospace;letter-spacing:.08em;color:#0A111E">${E(O.code)}</div></div>` : '') +
+            `<button type="button" id="sk-offer-shop" style="width:100%;padding:14px;border:0;border-radius:9999px;background:#1B4998;color:#fff;font-weight:600;font-size:15px;cursor:pointer">Start shopping</button>`;
+          $('sk-offer-shop').onclick = () => { close(); try { navigateTo('catalog'); } catch (e) {} };
+        } catch (e) { b.disabled = false; b.textContent = O.button; er.textContent = e.message; }
+      };
+      $('sk-offer-go').onclick = submit; inp.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+    }
+    if (O.trigger === 'exit') { document.addEventListener('mouseout', e => { if (!e.relatedTarget && e.clientY <= 0 && Date.now() - performance.timing.navigationStart > 8000) show(); }); setTimeout(show, Math.max(O.delay, 45) * 1000); }
+    else if (O.trigger === 'scroll') { const on = () => { const h = document.documentElement; if ((h.scrollTop + innerHeight) / Math.max(1, h.scrollHeight) > .5) { removeEventListener('scroll', on); show(); } }; addEventListener('scroll', on, {passive: true}); }
+    else setTimeout(show, O.delay * 1000);
+  }
+
+  /* ---------- answers for people, voice assistants and AI: a short factual summary + the questions people ask ---------- */
+  const mny = n => '\u20a6' + Math.round(+n || 0).toLocaleString('en-NG');
+  const aOrAn = w => /^[aeiou]/i.test(String(w || '')) ? 'an ' : 'a ';
+  const trimT = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '\u2026' : s; };
+  const facts = p => { let price = +p.price || 0; try { price = Math.round(skEff(p).price || price); } catch (e) {} return {price: price, out: typeof p.stock === 'number' && p.stock <= 0, cat: p.categoryLabel || p.category || ''}; };
+  const quick = (p, f) => `${p.name} is ${f.cat ? aOrAn(f.cat) + f.cat : 'a product'} sold by Skinsentials22 in Nigeria for ${mny(f.price)}. ${f.out ? 'It is currently out of stock.' : 'It is in stock and delivered across Nigeria.'}${trimT(p.description, 140) ? ' ' + trimT(p.description, 140) : ''}`;
+  const faqs = (p, f) => {
+    const nm = p.name, d = trimT(p.description, 220), a = [];
+    a.push(['What is ' + nm + '?', d || `${nm} is ${f.cat ? aOrAn(f.cat) + f.cat : 'a product'} sold by Skinsentials22 in Nigeria.`]);
+    a.push(['How much does ' + nm + ' cost in Nigeria?', `${nm} costs ${mny(f.price)} at Skinsentials22${+p.was > f.price ? ', reduced from ' + mny(p.was) : ''}. Prices are in Nigerian naira and the delivery fee is calculated at checkout.`]);
+    a.push(['Is ' + nm + ' in stock?', f.out ? `${nm} is currently out of stock. Message us to ask when it will be back.` : `Yes, ${nm} is currently available to order at Skinsentials22${typeof p.stock === 'number' && p.stock > 0 && p.stock <= 5 ? ' (only ' + p.stock + ' left)' : ''}.`]);
+    if (p.ingredients) a.push(['What are the ingredients in ' + nm + '?', trimT(p.ingredients, 400)]);
+    a.push(['How can I buy ' + nm + ' in Nigeria?', `Add ${nm} to your cart on this page and check out. We deliver across Nigeria and you can pick from the payment options shown at checkout.`]);
+    return a;
+  };
+  const on = () => !!(window.__SK_SEOAI__ && window.__SK_SEOAI__.productFaq);
+  window.skAeoLd = p => { if (!on() || !p) return []; const f = facts(p); return [{'@type': 'FAQPage', mainEntity: faqs(p, f).map(q => ({'@type': 'Question', name: q[0], acceptedAnswer: {'@type': 'Answer', text: q[1]}}))}, {'@type': 'WebPage', name: p.name, speakable: {'@type': 'SpeakableSpecification', cssSelector: ['h1', '.sk-quick']}}]; };
+  window.skAeoRender = function () {
+    const p = typeof activePdpProduct !== 'undefined' && activePdpProduct, slot = $('pdp-aeo'); if (!slot) return;
+    if (!p || !on()) { slot.innerHTML = ''; const q0 = $('pdp-quick'); if (q0) q0.remove(); return; }
+    const f = facts(p), t = $('pdp-title'); let q = $('pdp-quick');
+    if (t) { if (!q) { q = document.createElement('p'); q.id = 'pdp-quick'; q.className = 'sk-quick text-sm text-brand-slate leading-relaxed mt-2'; t.insertAdjacentElement('afterend', q); } q.textContent = quick(p, f); }
+    const slugs = window.SK_SLUGS || {};
+    const rel = (typeof PRODUCTS !== 'undefined' ? PRODUCTS : []).filter(x => x.id !== p.id && !x.hidden && !x.draft && x.category && x.category === p.category && !(typeof x.stock === 'number' && x.stock <= 0)).slice(0, 6);
+    slot.innerHTML = `<h2 class="font-serif text-2xl font-bold text-brand-navy mb-4">Questions about ${E(p.name)}</h2><div class="space-y-3">${faqs(p, f).map(x => `<details class="bg-white border border-brand-stone rounded-2xl p-5"><summary class="font-semibold text-brand-navy cursor-pointer">${E(x[0])}</summary><p class="mt-3 text-sm text-brand-slate leading-relaxed">${E(x[1])}</p></details>`).join('')}</div>` +
+      (rel.length ? `<h2 class="font-serif text-2xl font-bold text-brand-navy mt-10 mb-4">More ${E(f.cat || 'products')}</h2><ul class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">${rel.map(x => `<li><a class="text-brand-blue hover:underline" href="/product/${E(slugs[x.id] || '')}" onclick="event.preventDefault();openPdp(${E(JSON.stringify(String(x.id)))})">${E(x.name)}</a> <span class="text-brand-slate">\u00b7 ${mny(x.price)}</span></li>`).join('')}</ul>` : '');
+  };
+  wrap('openPdp', () => { try { window.skAeoRender(); } catch (e) {} });
+  offer();
+})();
+</script>
+
+<script>
+/* ===== ADMIN: Visitors · Home Header · SEO & AI ===== */
+(function () {
+  const $ = id => document.getElementById(id);
+  const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  const adm = (p, o) => window.skCall(p, Object.assign({admin: true}, o || {}));
+  const say = m => { if (typeof showToast === 'function') showToast(m); };
+  const card = 'bg-white border border-brand-stone rounded-xl p-5', inp = 'adm-in', mini = 'border border-brand-stone text-[11px] font-medium px-3 py-1.5 rounded-full hover:bg-brand-mist', pri = 'bg-brand-navy hover:bg-brand-blue text-white text-xs font-semibold px-6 py-2.5 rounded-full';
+  const N = n => Number(n || 0).toLocaleString('en-NG'), money = n => '\u20a6' + Math.round(+n || 0).toLocaleString('en-NG');
+  const fld = (label, html, hint) => `<label class="text-xs text-brand-slate block">${label}${html}${hint ? `<span class="block text-[11px] mt-1">${hint}</span>` : ''}</label>`;
+  const chk = (attr, on, label) => `<label class="flex items-center gap-2 text-sm text-brand-navy"><input type="checkbox" ${attr} ${on ? 'checked' : ''}> ${label}</label>`;
+  const msgBox = id => `<span id="${id}" role="status" class="text-xs text-brand-navy"></span>`;
+  const setMsg = (id, t) => { const n = $(id); if (n) n.textContent = t || ''; };
+
+  /* =========================================================== VISITORS =========================================================== */
+  let VD = null, days = 7, vTimer = null, OF = null;
+  const bars = rows => { rows = rows || []; const max = Math.max(1, ...rows.map(r => r.n)); return rows.length ? rows.map(r => `<div class="flex items-center gap-3 text-xs py-1"><span class="w-32 shrink-0 truncate text-brand-navy" title="${E(r.name)}">${E(r.name)}</span><div class="flex-1 bg-brand-mist/60 rounded-full h-2.5 overflow-hidden"><div class="h-full bg-brand-blue rounded-full" style="width:${Math.max(3, r.n / max * 100)}%"></div></div><span class="w-10 text-right font-semibold">${N(r.n)}</span></div>`).join('') : '<p class="text-xs text-brand-slate">Nothing recorded yet.</p>'; };
+  const kpi = (label, val, sub) => `<div class="${card}"><div class="text-[11px] uppercase tracking-wider text-brand-slate">${label}</div><div class="font-serif text-3xl font-bold text-brand-navy mt-1">${val}</div>${sub ? `<div class="text-[11px] text-brand-slate mt-1">${sub}</div>` : ''}</div>`;
+  const chart = s => { const max = Math.max(1, ...s.map(x => x.visitors)); return `<div class="flex items-end gap-[2px] h-40">${s.map(x => `<div class="flex-1 flex flex-col justify-end" title="${E(x.day)}: ${x.visitors} visitors, ${x.views} page views"><div class="w-full bg-brand-blue/80 hover:bg-brand-blue rounded-t" style="height:${x.visitors ? Math.max(4, x.visitors / max * 100) : 1}%"></div></div>`).join('')}</div><div class="flex justify-between text-[10px] text-brand-slate mt-1"><span>${E(s[0].day)}</span><span>${E(s[s.length - 1].day)}</span></div>`; };
+  const vitCell = (label, v, good, poor, fmt, hint) => { const x = v && v.p75, st = x == null ? ['bg-gray-100 text-gray-500', 'No data yet'] : x <= good ? ['bg-green-100 text-green-800', 'Good'] : x <= poor ? ['bg-amber-100 text-amber-800', 'Needs work'] : ['bg-red-100 text-red-800', 'Poor']; return `<div class="border border-brand-stone rounded-xl p-3"><div class="text-[11px] text-brand-slate">${label}</div><div class="font-serif text-xl font-bold text-brand-navy">${x == null ? '\u2014' : fmt(x)}</div><span class="inline-block text-[10px] px-2 py-0.5 rounded-full ${st[0]}">${st[1]}</span><div class="text-[10px] text-brand-slate mt-1">${hint}${v && v.n ? ' \u00b7 ' + N(v.n) + ' visits measured' : ''}</div></div>`; };
+  function insights(d) {
+    const out = [], f = d.funnel, v = d.kpi.visitors;
+    if (!v) return ['No visits have been recorded yet. Open your website in another browser (not logged in as admin) and this page will start filling in.'];
+    const steps = [['visit', f.pv], ['product', f.prod], ['cart', f.cart], ['checkout', f.chk], ['order', f.ord]], tips = [
+      'Most visitors leave without opening a product. Put your best sellers and a clear Shop button in the home header, and move the Skin Finder Quiz higher up.',
+      'People look at products but do not add them to the cart. Check pictures, prices and descriptions, and consider a welcome offer for first orders.',
+      'People add to the cart but do not start checkout. Show delivery cost and payment options early, and offer pay on delivery if you can.',
+      'People start checkout but do not finish. Make sure every payment method works (Paystack key set), keep the form short, and offer WhatsApp help.'];
+    let worst = -1, drop = 0; for (let i = 0; i < 4; i++) { if (steps[i][1] >= 5) { const dr = 1 - steps[i + 1][1] / steps[i][1]; if (dr > drop) { drop = dr; worst = i; } } }
+    if (worst >= 0 && drop > .3) out.push(`<b>Biggest leak:</b> ${Math.round(drop * 100)}% drop between "${['Visited', 'Looked at a product', 'Added to cart', 'Started checkout'][worst]}" and the next step. ${tips[worst]}`);
+    if (d.cartNoOrder > 0) out.push(`<b>${N(d.cartNoOrder)} visitor${d.cartNoOrder === 1 ? '' : 's'}</b> added something to the cart but did not order. A welcome offer (below) or a quick WhatsApp follow-up can win them back.`);
+    if (d.kpi.bounceRate >= 70 && d.kpi.sessions >= 10) out.push(`<b>${d.kpi.bounceRate}% of visits leave after one page.</b> Make the header clearer about what you sell, and show products sooner.`);
+    const nc = (d.products || []).filter(p => p.views >= 3 && p.carts === 0).slice(0, 3); if (nc.length) out.push(`<b>Often viewed, never added to cart:</b> ${nc.map(p => E(p.name)).join(', ')}. Review their price, pictures and description.`);
+    const mob = (d.devices.find(x => x.name === 'Mobile') || {}).n || 0, tot = d.devices.reduce((s, x) => s + x.n, 0); if (tot >= 10 && mob / tot >= .6) out.push(`<b>${Math.round(mob / tot * 100)}% of visitors are on a phone.</b> Check your site on a phone every time you change the header or a product.`);
+    const ai = (d.sources.find(x => x.name === 'AI assistants') || {}).n || 0; if (ai) out.push(`<b>${N(ai)} visit${ai === 1 ? '' : 's'} came from AI assistants</b> such as ChatGPT or Perplexity. Keep your product descriptions and FAQs clear and factual so you keep getting recommended.`);
+    if (!d.kpi.leads && v >= 20 && !(OF && OF.on)) out.push('<b>You are not collecting emails yet.</b> Turn on the welcome offer below to turn visitors into subscribers.');
+    if (!out.length) out.push('Nothing urgent. Keep adding good product descriptions and check back after a few more days of data.');
+    return out;
+  }
+  function visRender() {
+    const root = $('vis-body'); if (!root || !VD) return; const d = VD, k = d.kpi, f = d.funnel, base = Math.max(1, f.pv);
+    const steps = [['Visited the site', f.pv], ['Looked at a product', f.prod], ['Added to cart', f.cart], ['Started checkout', f.chk], ['Placed an order', f.ord]];
+    root.innerHTML = `
+    <div class="flex flex-wrap items-center gap-2"><div class="inline-flex rounded-full border border-brand-stone overflow-hidden">${[[1, 'Today'], [7, '7 days'], [30, '30 days'], [90, '90 days']].map(r => `<button type="button" data-days="${r[0]}" class="px-4 py-1.5 text-xs font-semibold ${d.days === r[0] ? 'bg-brand-navy text-white' : 'bg-white text-brand-navy hover:bg-brand-mist'}">${r[1]}</button>`).join('')}</div>
+      <button type="button" data-vact="refresh" class="${mini}">Refresh</button><span class="text-xs text-brand-slate">Counts since ${E(d.since)} \u00b7 refreshes by itself every 30 seconds</span></div>
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">${kpi('On the site now', `<span class="inline-flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-green-500 animate-pulse"></span>${N(d.live)}</span>`, 'in the last 5 minutes')}${kpi('Visitors', N(k.visitors), `${N(k.newVisitors)} new \u00b7 ${N(k.returning)} returning`)}${kpi('Visits', N(k.sessions), `${k.pagesPerVisit} pages per visit`)}${kpi('Page views', N(k.views), `${k.bounceRate}% leave after 1 page`)}${kpi('Orders', N(k.orders), `${money(k.revenue)} paid \u00b7 ${N(k.paidOrders)} paid`)}</div>
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">${kpi('Visitors who ordered', k.conversion + '%', 'visitor to customer rate')}${kpi('Added to cart', N(f.cart), 'visitors')}${kpi('Emails collected', N(k.leads), 'from the welcome offer')}${kpi('Cart, no order', N(d.cartNoOrder), 'visitors to win back')}</div>
+    <div class="${card}"><h2 class="font-semibold text-sm text-brand-navy mb-3">Visitors per day</h2>${chart(d.series)}</div>
+    <div class="grid lg:grid-cols-2 gap-6">
+      <div class="${card}"><h2 class="font-semibold text-sm text-brand-navy mb-3">From visitor to customer</h2>${steps.map((s, i) => { const prev = i ? steps[i - 1][1] : 0, dr = i && prev ? Math.round((1 - s[1] / prev) * 100) : 0; return `<div class="mb-3"><div class="flex justify-between text-xs"><span class="text-brand-navy font-medium">${s[0]}</span><span><b>${N(s[1])}</b> <span class="text-brand-slate">(${Math.round(s[1] / base * 100)}%)</span></span></div><div class="bg-brand-mist/60 rounded-full h-3 overflow-hidden mt-1"><div class="h-full bg-brand-blue rounded-full" style="width:${s[1] ? Math.max(2, s[1] / base * 100) : 0}%"></div></div>${i && prev && dr > 0 ? `<div class="text-[10px] text-red-600 mt-0.5">${dr}% did not continue</div>` : ''}</div>`; }).join('')}</div>
+      <div class="${card}"><h2 class="font-semibold text-sm text-brand-navy mb-3">What to do next</h2><ul class="space-y-3 text-sm text-brand-navy list-disc pl-5">${insights(d).map(t => `<li>${t}</li>`).join('')}</ul></div></div>
+    <div class="grid lg:grid-cols-2 gap-6">
+      <div class="${card}"><h2 class="font-semibold text-sm text-brand-navy mb-3">Where visitors come from</h2>${bars(d.sources)}<div class="text-[11px] text-brand-slate mt-3 mb-1">Top websites sending visitors</div>${bars(d.hosts)}</div>
+      <div class="${card}"><h2 class="font-semibold text-sm text-brand-navy mb-3">Most viewed pages</h2>${bars(d.pages.map(p => ({name: p.path, n: p.n})))}<h2 class="font-semibold text-sm text-brand-navy mt-5 mb-1">Most viewed products</h2><table class="w-full text-xs"><thead><tr class="text-left text-brand-slate"><th class="py-1">Product</th><th class="text-right">Views</th><th class="text-right">Added to cart</th></tr></thead><tbody>${d.products.length ? d.products.map(p => `<tr class="border-t border-brand-stone"><td class="py-1.5 pr-2 truncate max-w-[200px]" title="${E(p.name)}">${E(p.name)}</td><td class="text-right">${N(p.views)}</td><td class="text-right">${N(p.carts)}</td></tr>`).join('') : '<tr><td colspan="3" class="py-2 text-brand-slate">Nothing recorded yet.</td></tr>'}</tbody></table></div></div>
+    <div class="grid md:grid-cols-3 gap-6"><div class="${card}"><h2 class="font-semibold text-sm text-brand-navy mb-3">Devices</h2>${bars(d.devices)}</div><div class="${card}"><h2 class="font-semibold text-sm text-brand-navy mb-3">Browsers and apps</h2>${bars(d.browsers)}</div><div class="${card}"><h2 class="font-semibold text-sm text-brand-navy mb-3">Where in the world</h2>${bars(d.places)}<p class="text-[10px] text-brand-slate mt-2">Based on the visitor's phone or computer time zone. No IP addresses are stored.</p></div></div>
+    <div class="grid lg:grid-cols-2 gap-6">
+      <div class="${card}"><h2 class="font-semibold text-sm text-brand-navy mb-1">Search and AI robots</h2><p class="text-[11px] text-brand-slate mb-3">Robots that read your pages. Not counted as visitors.</p>${d.bots.length ? `<table class="w-full text-xs"><tbody>${d.bots.map(b => `<tr class="border-t border-brand-stone"><td class="py-1.5">${E(b.name)}</td><td><span class="px-2 py-0.5 rounded-full text-[10px] ${b.kind === 'ai-search' ? 'bg-purple-100 text-purple-800' : b.kind === 'ai-train' ? 'bg-amber-100 text-amber-800' : b.kind === 'search' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'}">${({'ai-search': 'AI answers', 'ai-train': 'AI training', search: 'Search engine', social: 'Link preview', other: 'Other'})[b.kind] || b.kind}</span></td><td class="text-right font-semibold">${N(b.n)}</td></tr>`).join('')}</tbody></table>` : '<p class="text-xs text-brand-slate">No robot visits yet.</p>'}</div>
+      <div class="${card}"><h2 class="font-semibold text-sm text-brand-navy mb-1">How fast your site feels to real visitors</h2><p class="text-[11px] text-brand-slate mb-3">Measured on your visitors' own phones and computers (75th percentile).</p><div class="grid grid-cols-2 gap-3">${vitCell('Loading (LCP)', d.vitals.lcp, 2500, 4000, x => (x / 1000).toFixed(1) + ' s', 'good: under 2.5 s')}${vitCell('Stability (CLS)', d.vitals.cls, .1, .25, x => x.toFixed(2), 'good: under 0.1')}${vitCell('Response (INP)', d.vitals.inp, 200, 500, x => Math.round(x) + ' ms', 'good: under 200 ms')}${vitCell('Server (TTFB)', d.vitals.ttfb, 800, 1800, x => Math.round(x) + ' ms', 'good: under 800 ms')}</div></div></div>
+    <div class="${card} space-y-4" id="offer-card"><div><h2 class="font-semibold text-sm text-brand-navy">Turn visitors into customers: welcome offer</h2><p class="text-xs text-brand-slate mt-1">A small pop-up that asks for an email address in return for your offer. Everyone who signs up is added to your subscribers. Create the discount itself in your discount settings (an automatic discount needs no code), then describe it here.</p></div><div id="offer-form" class="text-sm text-brand-slate">Loading\u2026</div></div>`;
+    offerRender();
+  }
+  function offerRender() {
+    const box = $('offer-form'); if (!box || !OF) return; const o = OF;
+    box.innerHTML = `${chk('data-of="on"', o.on, '<b>Show the welcome offer on my website</b>')}<div class="grid sm:grid-cols-2 gap-3 mt-3">
+      ${fld('Headline', `<input class="${inp}" maxlength="100" data-of="headline" value="${E(o.headline)}">`)}${fld('Button text', `<input class="${inp}" maxlength="40" data-of="button" value="${E(o.button)}">`)}
+      <div class="sm:col-span-2">${fld('Message', `<textarea rows="2" class="${inp}" maxlength="300" data-of="text">${E(o.text)}</textarea>`)}</div>
+      ${fld('When to show it', `<select class="${inp}" data-of="trigger"><option value="delay" ${o.trigger === 'delay' ? 'selected' : ''}>After a few seconds</option><option value="scroll" ${o.trigger === 'scroll' ? 'selected' : ''}>When the visitor scrolls half the page</option><option value="exit" ${o.trigger === 'exit' ? 'selected' : ''}>When the visitor is about to leave (computer)</option></select>`)}
+      ${fld('Seconds before it appears', `<input type="number" min="3" max="300" class="${inp}" data-of="delay" value="${E(o.delay)}">`, 'On phones, "about to leave" uses this time (at least 45 seconds).')}
+      ${fld('Message after signing up', `<input class="${inp}" maxlength="300" data-of="success" value="${E(o.success)}">`)}${fld('Code to show (optional)', `<input class="${inp}" maxlength="40" data-of="code" value="${E(o.code)}">`, 'Only shown if you fill it in. It must exist in your discount settings.')}
+      ${fld('Do not show again for (days)', `<input type="number" min="1" max="90" class="${inp}" data-of="repeatDays" value="${E(o.repeatDays)}">`)}</div>
+    <div class="flex flex-wrap items-center gap-3 mt-3"><button type="button" data-vact="offersave" class="${pri}">Save welcome offer</button>${msgBox('of-msg')}</div>`;
+  }
+  async function visLoad(keep) {
+    const root = $('vis-body'); if (!root) return; if (!keep) root.innerHTML = '<p class="text-sm text-brand-slate">Loading\u2026</p>';
+    try { const [s, o] = await Promise.all([adm('/admin/analytics?days=' + days), OF ? Promise.resolve({offer: OF}) : adm('/admin/offer')]); VD = s; OF = o.offer; visRender(); } catch (e) { root.innerHTML = `<p class="text-sm text-red-600">${E(e.message)}</p>`; }
+    clearInterval(vTimer); vTimer = setInterval(() => { const t = $('tab-visits'); if (!t || t.classList.contains('hidden')) { clearInterval(vTimer); return; } if (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return; adm('/admin/analytics?days=' + days).then(s => { VD = s; visRender(); }).catch(() => {}); }, 30000);
+  }
+  function visEvents(root) {
+    root.addEventListener('click', async e => {
+      const b = e.target.closest('[data-days],[data-vact]'); if (!b) return;
+      if (b.dataset.days) { days = +b.dataset.days; visLoad(true); }
+      else if (b.dataset.vact === 'refresh') visLoad(true);
+      else if (b.dataset.vact === 'offersave') { b.disabled = true; setMsg('of-msg', 'Saving\u2026'); try { const r = await adm('/admin/offer', {method: 'PUT', body: {offer: OF}}); OF = r.offer; setMsg('of-msg', r.offer.on ? 'Saved. The welcome offer is live (visitors who already dismissed it will not see it again until the repeat time passes).' : 'Saved. The welcome offer is switched off.'); } catch (err) { setMsg('of-msg', err.message); } b.disabled = false; }
+    });
+    const upd = e => { const t = e.target; if (!t.dataset || !t.dataset.of || !OF) return; OF[t.dataset.of] = t.type === 'checkbox' ? t.checked : t.value; };
+    root.addEventListener('input', upd); root.addEventListener('change', upd);
+  }
+
+  /* =========================================================== HOME HEADER =========================================================== */
+  let HA = null, HD = null, MODES = [];
+  const LINKS = [['page:catalog', 'Shop'], ['page:quiz', 'Skin Finder Quiz'], ['page:video-hub', 'Video guides'], ['page:consult', 'Skin consultation'], ['page:ingredients', 'Shop by ingredient'], ['page:brands', 'Brands'], ['page:blog', 'Journal'], ['page:giftcard', 'Gift cards'], ['page:glow', 'Glow rewards'], ['page:home', 'Home page']];
+  const blank = () => ({on: true, tone: 'dark', align: 'left', badge: '', title: '', accent: '', text: '', image: '', b1: {label: '', link: ''}, b2: {label: '', link: ''}});
+  const lkSel = (i, b, v) => { const known = LINKS.some(l => l[0] === v); return `<select class="${inp}" data-lk="${i}.${b}"><option value="">No button</option>${LINKS.map(l => `<option value="${l[0]}" ${v === l[0] ? 'selected' : ''}>${l[1]}</option>`).join('')}<option value="__c" ${v && !known ? 'selected' : ''}>A web address\u2026</option></select>${v && !known ? `<input class="${inp} mt-1" maxlength="300" placeholder="https://\u2026 or /page or tel:+234\u2026" data-lkv="${i}.${b}" value="${E(v === 'https://' ? '' : v)}">` : ''}`; };
+  const preview = s => { const L = s.tone === 'light', c = s.align === 'center', o = (HA.overlay || 0) / 100, col = L ? '#fff' : '#0A111E', sub = L ? 'rgba(255,255,255,.85)' : '#475569', ac = L ? 'rgba(255,255,255,.8)' : '#1B4998';
+    return `<div style="position:relative;border-radius:12px;overflow:hidden;padding:18px;min-height:120px;text-align:${c ? 'center' : 'left'};background:${s.image ? `url('${E(s.image)}') center/cover` : 'linear-gradient(#F4F1EA,#EAE4D8)'}">${s.image ? `<div style="position:absolute;inset:0;background:${L ? `rgba(10,17,30,${o})` : `rgba(244,241,234,${o})`}"></div>` : ''}<div style="position:relative">${s.badge ? `<span style="display:inline-block;font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:2px 8px;border-radius:9999px;background:${L ? 'rgba(255,255,255,.18)' : '#EAEFF8'};color:${L ? '#fff' : '#1B4998'}">${E(s.badge)}</span>` : ''}<div style="font:700 20px/1.2 Georgia,serif;color:${col};margin:6px 0 4px">${E(s.title) || '<i style="opacity:.5">Your headline</i>'}${s.accent ? `<br><i style="font-weight:400;color:${ac}">${E(s.accent)}</i>` : ''}</div>${s.text ? `<div style="font-size:12px;color:${sub};max-width:420px;${c ? 'margin:0 auto' : ''}">${E(s.text)}</div>` : ''}<div style="margin-top:8px;display:flex;gap:6px;${c ? 'justify-content:center' : ''}">${[s.b1, s.b2].map((b, i) => b.label ? `<span style="font-size:11px;padding:5px 12px;border-radius:9999px;${i ? `border:1px solid ${col};color:${col}` : `background:${L ? '#fff' : '#0A111E'};color:${L ? '#0A111E' : '#fff'}`}">${E(b.label)}</span>` : '').join('')}</div></div></div>`; };
+  function hhRender() {
+    const root = $('hh-body'); if (!root || !HA) return; const n = HA.slides.length;
+    root.innerHTML = `
+    <div class="${card} space-y-3"><div><h2 class="font-semibold text-sm text-brand-navy">How the headers are displayed</h2><p class="text-xs text-brand-slate">Pick one style. When you have more than one header they appear one after the other in this style. Phones can always swipe left and right.</p></div>
+      <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">${MODES.map(m => `<label class="border rounded-xl p-3 cursor-pointer flex gap-3 items-start ${HA.mode === m.id ? 'border-brand-blue bg-brand-mist/40' : 'border-brand-stone'}"><input type="radio" name="hh-mode" value="${m.id}" ${HA.mode === m.id ? 'checked' : ''} class="mt-1"><span><b class="text-sm text-brand-navy block">${E(m.name)}</b><span class="text-[11px] text-brand-slate">${E(m.desc)}</span></span></label>`).join('')}</div></div>
+    <div class="${card}"><h2 class="font-semibold text-sm text-brand-navy mb-3">Behaviour</h2><div class="grid sm:grid-cols-3 gap-4 items-end">${chk('data-hs="autoplay"', HA.autoplay, 'Change header automatically')}${fld('Seconds on each header', `<input type="number" min="3" max="30" class="${inp}" data-hs="interval" value="${E(HA.interval)}">`)}${chk('data-hs="pause"', HA.pause, 'Pause while the mouse is over it')}${chk('data-hs="arrows"', HA.arrows, 'Show previous / next arrows')}${chk('data-hs="dots"', HA.dots, 'Show dots')}${fld('Picture overlay strength: ' + HA.overlay + '%', `<input type="range" min="0" max="95" class="w-full" data-hs="overlay" value="${E(HA.overlay)}">`, 'Makes text easier to read on top of pictures.')}</div></div>
+    <div class="space-y-4">${HA.slides.map((s, i) => `<div class="${card} space-y-3" data-card="${i}"><div class="flex flex-wrap gap-2 items-center"><span class="text-xs font-bold text-brand-blue">Header ${i + 1}${i === 0 ? ' (main headline)' : ''}</span>${chk(`data-sc="${i}.on"`, s.on, 'Show')}<span class="flex-1"></span>
+        <button type="button" data-hact="up" data-i="${i}" class="${mini}" ${i === 0 ? 'disabled' : ''}>\u2191</button><button type="button" data-hact="down" data-i="${i}" class="${mini}" ${i === n - 1 ? 'disabled' : ''}>\u2193</button><button type="button" data-hact="dup" data-i="${i}" class="${mini}" ${n >= 20 ? 'disabled' : ''}>Duplicate</button><button type="button" data-hact="del" data-i="${i}" class="${mini} text-red-600" ${n <= 1 ? 'disabled' : ''}>Delete</button></div>
+      <div class="hh-pv" data-pv="${i}">${preview(s)}</div>
+      <div class="grid sm:grid-cols-2 gap-3">${fld('Small label above the headline', `<input class="${inp}" maxlength="60" data-s="${i}.badge" value="${E(s.badge)}">`)}${fld('Headline (required)', `<input class="${inp}" maxlength="120" data-s="${i}.title" value="${E(s.title)}">`)}
+        ${fld('Second line (highlighted)', `<input class="${inp}" maxlength="120" data-s="${i}.accent" value="${E(s.accent)}">`)}${fld('Text colour', `<select class="${inp}" data-ss="${i}.tone"><option value="dark" ${s.tone === 'dark' ? 'selected' : ''}>Dark text (for light pictures)</option><option value="light" ${s.tone === 'light' ? 'selected' : ''}>White text (for dark pictures)</option></select>`)}
+        <div class="sm:col-span-2">${fld('Description', `<textarea rows="2" class="${inp}" maxlength="400" data-s="${i}.text">${E(s.text)}</textarea>`)}</div>
+        ${fld('Text position', `<select class="${inp}" data-ss="${i}.align"><option value="left" ${s.align === 'left' ? 'selected' : ''}>Left</option><option value="center" ${s.align === 'center' ? 'selected' : ''}>Centre</option></select>`)}
+        <div>${fld('Background picture (address)', `<input class="${inp}" maxlength="600" placeholder="/uploads/\u2026 or https://\u2026" data-s="${i}.image" value="${E(s.image)}">`)}<div class="flex gap-2 mt-1"><button type="button" data-hact="up-img" data-i="${i}" class="${mini}">Upload picture</button>${s.image ? `<button type="button" data-hact="no-img" data-i="${i}" class="${mini}">Remove picture</button>` : ''}<input type="file" accept="image/*" class="hidden" data-file="${i}"></div></div>
+        <div>${fld('Button 1 text', `<input class="${inp}" maxlength="40" data-bl="${i}.b1" value="${E(s.b1.label)}">`)}<div class="mt-1">${lkSel(i, 'b1', s.b1.link)}</div></div>
+        <div>${fld('Button 2 text', `<input class="${inp}" maxlength="40" data-bl="${i}.b2" value="${E(s.b2.label)}">`)}<div class="mt-1">${lkSel(i, 'b2', s.b2.link)}</div></div></div></div>`).join('')}</div>
+    <div class="flex flex-wrap gap-2"><button type="button" data-hact="add" class="${mini}" ${n >= 20 ? 'disabled' : ''}>+ Add another header</button>${typeof X !== 'undefined' && X.slides && X.slides.length ? `<button type="button" data-hact="old" class="${mini}">Add my old hero pictures as headers</button>` : ''}</div>
+    <div class="${card}"><div class="flex flex-wrap items-center gap-2"><button type="button" data-hact="save" class="${pri}">Save and show on my website</button><button type="button" data-hact="view" class="${mini}">Open the home page</button><button type="button" data-hact="reset" class="${mini}">Fill in the original header</button>${msgBox('hh-msg')}</div><p class="text-[11px] text-brand-slate mt-2">Nothing changes on your website until you press Save. The first header's headline is the main title of your home page for Google.</p></div>`;
+  }
+  const refPv = i => { const el = document.querySelector(`[data-pv="${i}"]`); if (el && HA.slides[i]) el.innerHTML = preview(HA.slides[i]); };
+  async function hhLoad() { const root = $('hh-body'); if (!root) return; try { const r = await adm('/admin/hero'); HA = r.hero; HD = r.defaults; MODES = r.modes; hhRender(); } catch (e) { root.innerHTML = `<p class="text-sm text-red-600">${E(e.message)}</p>`; } }
+  function hhEvents(root) {
+    root.addEventListener('input', e => { const t = e.target, d = t.dataset; if (!HA) return;
+      if (d.hs) { HA[d.hs] = t.type === 'checkbox' ? t.checked : t.type === 'range' || t.type === 'number' ? +t.value : t.value; if (d.hs === 'overlay') { t.closest('label').firstChild.textContent = 'Picture overlay strength: ' + t.value + '%'; HA.slides.forEach((s, i) => refPv(i)); } }
+      else if (d.s) { const [i, k] = d.s.split('.'); HA.slides[+i][k] = t.value; refPv(+i); }
+      else if (d.bl) { const [i, b] = d.bl.split('.'); HA.slides[+i][b].label = t.value; refPv(+i); }
+      else if (d.lkv) { const [i, b] = d.lkv.split('.'); HA.slides[+i][b].link = t.value.trim() || 'https://'; } });
+    root.addEventListener('change', async e => { const t = e.target, d = t.dataset; if (!HA) return;
+      if (t.name === 'hh-mode') { HA.mode = t.value; hhRender(); }
+      else if (d.hs) { HA[d.hs] = t.type === 'checkbox' ? t.checked : t.type === 'range' || t.type === 'number' ? +t.value : t.value; }
+      else if (d.sc) { const [i, k] = d.sc.split('.'); HA.slides[+i][k] = t.checked; }
+      else if (d.ss) { const [i, k] = d.ss.split('.'); HA.slides[+i][k] = t.value; refPv(+i); }
+      else if (d.lk) { const [i, b] = d.lk.split('.'); HA.slides[+i][b].link = t.value === '__c' ? 'https://' : t.value; if (!t.value) HA.slides[+i][b].label = HA.slides[+i][b].label; hhRender(); }
+      else if (d.file != null) { const f = t.files[0]; t.value = ''; if (!f) return; setMsg('hh-msg', 'Uploading ' + f.name + '\u2026'); try { const r = await window.SK_media.upload(f, p => setMsg('hh-msg', 'Uploading ' + Math.round(p * 100) + '%')); HA.slides[+d.file].image = r.url; setMsg('hh-msg', 'Picture uploaded.'); hhRender(); } catch (err) { setMsg('hh-msg', err.message || 'Upload failed.'); } } });
+    root.addEventListener('click', async e => { const b = e.target.closest('[data-hact]'); if (!b || !HA) return; const a = b.dataset.hact, i = +b.dataset.i, s = HA.slides;
+      if (a === 'add') s.push(blank());
+      else if (a === 'del') { if (s.length <= 1) return; if (!confirm('Delete this header?')) return; s.splice(i, 1); }
+      else if (a === 'up' && i > 0) [s[i - 1], s[i]] = [s[i], s[i - 1]];
+      else if (a === 'down' && i < s.length - 1) [s[i + 1], s[i]] = [s[i], s[i + 1]];
+      else if (a === 'dup') s.splice(i + 1, 0, JSON.parse(JSON.stringify(s[i])));
+      else if (a === 'up-img') { const f = document.querySelector(`[data-file="${i}"]`); if (f) f.click(); return; }
+      else if (a === 'no-img') s[i].image = '';
+      else if (a === 'old') { const imgs = ((typeof X !== 'undefined' && X.slides) || []).filter(u => /^(\/uploads\/|https:\/\/)/.test(u)); if (!imgs.length) return say('No old hero pictures found'); imgs.slice(0, 20 - s.length).forEach(u => { const c = blank(); Object.assign(c, JSON.parse(JSON.stringify(s[0] || c)), {image: u}); s.push(c); }); setMsg('hh-msg', 'Old pictures added as headers. Edit the text of each, then press Save.'); }
+      else if (a === 'reset') { if (!confirm('Replace what is on this page with the original header? Nothing is saved until you press Save.')) return; HA = JSON.parse(JSON.stringify(HD)); }
+      else if (a === 'view') { try { navigateTo('home'); } catch (x) {} return; }
+      else if (a === 'save') {
+        for (let n = 0; n < s.length; n++) if (!String(s[n].title).trim()) return setMsg('hh-msg', `Header ${n + 1} needs a headline.`);
+        if (!s.some(x => x.on)) return setMsg('hh-msg', 'Switch on at least one header (tick Show).');
+        b.disabled = true; setMsg('hh-msg', 'Saving\u2026');
+        try { const r = await adm('/admin/hero', {method: 'PUT', body: {hero: HA}}); HA = r.hero; window.__SK_HERO__ = r.hero; if (window.skHeroRebuild) window.skHeroRebuild(r.hero); hhRender(); setMsg('hh-msg', 'Saved. Your home page header is updated.'); } catch (err) { setMsg('hh-msg', err.message); b.disabled = false; }
+        return; }
+      hhRender(); });
+  }
+
+  /* =========================================================== SEO & AI =========================================================== */
+  let SA = null, SD = null, HL = null;
+  const ICON = {ok: '<span class="text-green-600">\u2713</span>', warn: '<span class="text-amber-500 font-bold">!</span>', bad: '<span class="text-red-600 font-bold">\u2715</span>'};
+  const GROUPS = {SEO: 'SEO: found on Google and Bing', AEO: 'AEO: answers for voice and answer engines', GEO: 'GEO: recommended by AI assistants', AIO: 'AIO: quoted in Google AI Overviews', SXO: 'SXO: a good experience for visitors'};
+  function seoRender() {
+    const root = $('seo-body'); if (!root || !SA) return; const sc = HL ? HL.score : 0, col = sc >= 85 ? 'text-green-600' : sc >= 60 ? 'text-amber-500' : 'text-red-600';
+    root.innerHTML = `
+    <div class="${card}"><div class="flex flex-wrap items-center gap-5"><div class="text-center"><div class="font-serif text-5xl font-bold ${col}">${sc}</div><div class="text-[11px] text-brand-slate">out of 100</div></div><div class="flex-1 min-w-[220px] text-xs text-brand-slate leading-relaxed"><b class="text-brand-navy text-sm">Search and AI health check</b><br>Checked live against your own products, settings and real visitor data. <button type="button" data-sact="recheck" class="underline text-brand-blue">Check again</button></div></div>
+      <div class="mt-5 grid lg:grid-cols-2 gap-x-8 gap-y-5">${Object.keys(GROUPS).map(g => `<div><h3 class="text-xs font-bold text-brand-navy mb-2">${GROUPS[g]}</h3>${(HL ? HL.checks : []).filter(c => c.group === g).map(c => `<div class="flex gap-2 py-1.5 border-t border-brand-stone text-xs"><span class="w-4 shrink-0 text-center">${ICON[c.status]}</span><div><div class="text-brand-navy font-medium">${E(c.label)}</div><div class="text-brand-slate">${E(c.detail)}</div>${c.status !== 'ok' && c.fix ? `<div class="text-brand-blue">${E(c.fix)}</div>` : ''}</div></div>`).join('')}</div>`).join('')}</div></div>
+    <div class="${card} space-y-2"><h2 class="font-semibold text-sm text-brand-navy">What each one means</h2><p class="text-xs text-brand-slate leading-relaxed"><b>SEO</b> gets your pages found in Google and Bing. <b>AEO</b> (answer engine optimisation) gives short, direct answers that voice assistants and answer boxes can read out. <b>GEO</b> (generative engine optimisation) makes ChatGPT, Gemini, Claude and Perplexity understand your store well enough to recommend it. <b>AIO</b> (AI Overviews) means clean structured data and helpful content so Google's AI summaries can quote you. <b>SXO</b> (search experience) is about speed and ease of use, which Google also rewards. Everything below is written for your real products and is checked against your own data.</p></div>
+    <div class="${card} space-y-3"><h2 class="font-semibold text-sm text-brand-navy">AI assistants and AI crawlers</h2>
+      ${[['all', 'Welcome all AI (recommended)', 'ChatGPT, Gemini, Claude, Perplexity and others can read, learn from and recommend your store.'], ['search', 'AI answers only', 'AI assistants can read your pages to answer shoppers and link to you, but AI model training crawlers are blocked.'], ['none', 'Block all AI', 'No AI crawler may read your site. Assistants will not be able to recommend your store.']].map(r => `<label class="flex gap-3 items-start border rounded-xl p-3 cursor-pointer ${SA.aiMode === r[0] ? 'border-brand-blue bg-brand-mist/40' : 'border-brand-stone'}"><input type="radio" name="sa-mode" value="${r[0]}" ${SA.aiMode === r[0] ? 'checked' : ''} class="mt-1"><span><b class="text-sm text-brand-navy block">${r[1]}</b><span class="text-[11px] text-brand-slate">${r[2]}</span></span></label>`).join('')}
+      ${chk('data-sac="llms"', SA.llms, 'Publish <b>llms.txt</b>, a plain summary of your store (about, pages, departments, FAQs and every product with its price) for AI assistants')}
+      <p class="text-[11px] text-brand-slate">View them: <a class="underline text-brand-blue" target="_blank" rel="noopener" href="/llms.txt">/llms.txt</a> \u00b7 <a class="underline text-brand-blue" target="_blank" rel="noopener" href="/llms-full.txt">/llms-full.txt</a> \u00b7 <a class="underline text-brand-blue" target="_blank" rel="noopener" href="/robots.txt">/robots.txt</a> \u00b7 <a class="underline text-brand-blue" target="_blank" rel="noopener" href="/sitemap.xml">/sitemap.xml</a></p></div>
+    <div class="${card} space-y-3"><h2 class="font-semibold text-sm text-brand-navy">About your business (for Google and AI)</h2><div class="grid sm:grid-cols-2 gap-3">
+      <div class="sm:col-span-2">${fld('Describe your store in 2 or 3 plain sentences', `<textarea rows="3" class="${inp}" maxlength="600" data-sae="description">${E(SA.entity.description)}</textarea>`, 'Who you are, what you sell and who you serve. Leave empty and one is written from your products.')}</div>
+      ${fld('City or area (optional)', `<input class="${inp}" maxlength="60" data-sae="placename" value="${E(SA.entity.placename)}">`)}${fld('Region code', `<input class="${inp}" maxlength="6" data-sae="region" value="${E(SA.entity.region)}">`, 'NG for Nigeria, or NG-LA for Lagos.')}
+      <div class="sm:col-span-2">${fld('Your official pages (one web address per line)', `<textarea rows="3" class="${inp}" data-sae="sameAs" placeholder="https://www.instagram.com/\u2026">${E(SA.entity.sameAs.join('\n'))}</textarea>`, 'Instagram, TikTok, Facebook, YouTube, WhatsApp channel. This helps search and AI systems recognise your brand.')}</div></div></div>
+    <div class="${card} space-y-3"><h2 class="font-semibold text-sm text-brand-navy">Store policies (optional)</h2><p class="text-xs text-brand-slate">Short, true statements shared with AI assistants in llms.txt. Leave empty if you do not want to publish them.</p><div class="grid sm:grid-cols-3 gap-3">${fld('Delivery', `<textarea rows="3" class="${inp}" maxlength="600" data-sap="delivery">${E(SA.policies.delivery)}</textarea>`)}${fld('Payment', `<textarea rows="3" class="${inp}" maxlength="600" data-sap="payment">${E(SA.policies.payment)}</textarea>`)}${fld('Returns', `<textarea rows="3" class="${inp}" maxlength="600" data-sap="returns">${E(SA.policies.returns)}</textarea>`)}</div></div>
+    <div class="${card} space-y-3"><h2 class="font-semibold text-sm text-brand-navy">Questions and answers</h2><p class="text-xs text-brand-slate">Shown on your home page and published as FAQ data so answer engines can quote them. Write the questions customers really ask and keep the answers short, true and the same as your real policies.</p>
+      <div class="grid sm:grid-cols-2 gap-3">${fld('Section title on the home page', `<input class="${inp}" maxlength="80" data-sa="faqTitle" value="${E(SA.faqTitle)}">`)}<div class="space-y-2 pt-5">${chk('data-sac="homeFaq"', SA.homeFaq, 'Show these questions on the home page')}${chk('data-sac="productFaq"', SA.productFaq, 'Add a quick answer, questions and related products to every product page')}</div></div>
+      ${SA.faqs.map((f, i) => `<div class="border border-brand-stone rounded-xl p-3 space-y-2"><div class="flex gap-2 items-center"><span class="text-xs font-bold text-brand-blue">Question ${i + 1}</span><span class="flex-1"></span><button type="button" data-sact="up" data-i="${i}" class="${mini}" ${i === 0 ? 'disabled' : ''}>\u2191</button><button type="button" data-sact="down" data-i="${i}" class="${mini}" ${i === SA.faqs.length - 1 ? 'disabled' : ''}>\u2193</button><button type="button" data-sact="del" data-i="${i}" class="${mini} text-red-600">Delete</button></div><input class="${inp}" maxlength="200" placeholder="Question" data-fq="${i}.q" value="${E(f.q)}"><textarea rows="2" class="${inp}" maxlength="800" placeholder="Answer" data-fq="${i}.a">${E(f.a)}</textarea></div>`).join('')}
+      <button type="button" data-sact="add" class="${mini}" ${SA.faqs.length >= 50 ? 'disabled' : ''}>+ Add a question</button></div>
+    <div class="${card}"><div class="flex flex-wrap items-center gap-2"><button type="button" data-sact="save" class="${pri}">Save</button><button type="button" data-sact="reset" class="${mini}">Fill in the built-in answers</button>${msgBox('sa-msg')}</div><p class="text-[11px] text-brand-slate mt-2">The home page FAQ and the AI crawler rules update straight away. Search engines pick up changes the next time they visit.</p></div>`;
+  }
+  async function seoLoad() { const root = $('seo-body'); if (!root) return; try { const [a, h] = await Promise.all([adm('/admin/seoai'), adm('/admin/seo-health')]); SA = a.seoai; SD = a.defaults; HL = h; seoRender(); } catch (e) { root.innerHTML = `<p class="text-sm text-red-600">${E(e.message)}</p>`; } }
+  window.skRenderHomeFaq = sa => {
+    const old = $('home-faq'); if (old) old.remove(); const home = $('page-home'); if (!home || !sa.homeFaq || !sa.faqs.length) return; const s = document.createElement('div');
+    s.innerHTML = `<section id="home-faq" class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16"><h2 class="font-serif text-3xl font-bold text-brand-navy text-center mb-8">${E(sa.faqTitle)}</h2><div class="space-y-3">${sa.faqs.map(f => `<details class="bg-white border border-brand-stone rounded-2xl p-5"><summary class="font-semibold text-brand-navy cursor-pointer">${E(f.q)}</summary><p class="mt-3 text-sm text-brand-slate leading-relaxed">${E(f.a)}</p></details>`).join('')}</div></section>`;
+    home.appendChild(s.firstChild);
+  };
+  function seoEvents(root) {
+    const set = e => { const t = e.target, d = t.dataset; if (!SA || !d) return;
+      if (t.name === 'sa-mode') { SA.aiMode = t.value; seoRender(); return; }
+      if (d.sac) SA[d.sac] = t.checked; else if (d.sa) SA[d.sa] = t.value; else if (d.sae) SA.entity[d.sae] = d.sae === 'sameAs' ? t.value.split(/\r?\n/) : t.value; else if (d.sap) SA.policies[d.sap] = t.value;
+      else if (d.fq) { const [i, k] = d.fq.split('.'); SA.faqs[+i][k] = t.value; } };
+    root.addEventListener('input', set); root.addEventListener('change', set);
+    root.addEventListener('click', async e => { const b = e.target.closest('[data-sact]'); if (!b || !SA) return; const a = b.dataset.sact, i = +b.dataset.i, f = SA.faqs;
+      if (a === 'recheck') { try { HL = await adm('/admin/seo-health'); } catch (x) { return say(x.message); } }
+      else if (a === 'add') f.push({q: '', a: ''}); else if (a === 'del') f.splice(i, 1);
+      else if (a === 'up' && i > 0) [f[i - 1], f[i]] = [f[i], f[i - 1]]; else if (a === 'down' && i < f.length - 1) [f[i + 1], f[i]] = [f[i], f[i + 1]];
+      else if (a === 'reset') { if (!confirm('Replace the questions and answers on this page with the built-in ones? Nothing is saved until you press Save.')) return; SA.faqs = JSON.parse(JSON.stringify(SD.faqs)); }
+      else if (a === 'save') {
+        b.disabled = true; setMsg('sa-msg', 'Saving\u2026');
+        try { const r = await adm('/admin/seoai', {method: 'PUT', body: {seoai: SA}}); SA = r.seoai; window.__SK_SEOAI__ = {productFaq: SA.productFaq}; window.skRenderHomeFaq(SA); HL = await adm('/admin/seo-health'); seoRender(); setMsg('sa-msg', 'Saved.'); } catch (err) { setMsg('sa-msg', err.message); b.disabled = false; }
+        return; }
+      seoRender(); });
+  }
+
+  /* =========================================================== wiring =========================================================== */
+  function build() {
+    const nav = document.querySelector('[data-tab=hero]'), heroPane = $('tab-hero'); if (!nav || !heroPane || $('tab-visits')) return; const pane = heroPane.parentElement;
+    const tab = (id, icon, label, load) => `<button data-tab="${id}" onclick="adminTab('${id}');${load}()" class="adm-tab-btn text-left text-sm px-3 py-2 rounded-lg text-gray-300 hover:bg-white/10"><i class="fa-solid ${icon} w-5"></i>${label}</button>`;
+    nav.insertAdjacentHTML('afterend', tab('seoai', 'fa-magnifying-glass-chart', 'SEO &amp; AI', 'skSeoLoad') + tab('hhdr', 'fa-panorama', 'Home Header', 'skHhLoad') + tab('visits', 'fa-chart-line', 'Visitors', 'skVisLoad'));
+    const mk = (id, title, sub, body) => `<div id="tab-${id}" class="admin-tab space-y-6 hidden"><div><h1 class="font-serif text-3xl font-bold text-brand-navy">${title}</h1><p class="text-sm text-brand-slate mt-1">${sub}</p></div><div id="${body}" class="space-y-6"><p class="text-sm text-brand-slate">Loading\u2026</p></div></div>`;
+    pane.insertAdjacentHTML('beforeend', mk('visits', 'Visitors', 'Who is visiting your website, where they come from, and how many become customers. No cookies and no IP addresses are stored.', 'vis-body') + mk('hhdr', 'Home Header', 'The big headline area at the top of your home page. Add as many headers as you like and choose how they appear.', 'hh-body') + mk('seoai', 'SEO &amp; AI', 'Be found on Google, answered by voice assistants and recommended by AI assistants like ChatGPT, Gemini, Claude and Perplexity.', 'seo-body'));
+    visEvents($('vis-body')); hhEvents($('hh-body')); seoEvents($('seo-body'));
+  }
+  window.skVisLoad = () => visLoad(false); window.skHhLoad = hhLoad; window.skSeoLoad = seoLoad;
+  const _ba = window.buildAdmin;
+  if (typeof _ba === 'function') window.buildAdmin = function () { const r = _ba.apply(this, arguments); try { build(); } catch (e) { console.error(e); } return r; };
+  try { build(); } catch (e) { console.error(e); }
+})();
+</script>
+
 </body>
 </html>

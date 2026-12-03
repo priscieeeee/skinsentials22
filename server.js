@@ -84,7 +84,31 @@ const cleanSite = v => { v = String(v || '').trim().replace(/\/+$/, ''); if (!v)
 const applySite = () => { SITE = cleanSite(getGeneral().site_url) || SITE_DEFAULT; };   // the address saved in Admin > General wins over SITE_URL in .env; blank = use .env again
 applySite();
 const PRIVATE_GEN = new Set(['gsc_file', 'gsc_meta', 'mail_name', 'mail_reply_to', 'mail_footer']);
-const publicGeneral = () => { const g = getGeneral(), s = getSettings(), o = {}; for (const k of Object.keys(g)) if ((!k.startsWith('legal_') || k === 'legal_effective') && !PRIVATE_GEN.has(k)) o[k] = g[k]; o.site_url = SITE; o.whatsapp = s.whatsapp; o.instagram = s.instagram; o.legal_custom = LEGAL_IDS.filter(i => g['legal_' + i]); return o; };
+/* Home page title + description written from what is really in the shop (used when Admin > General leaves them empty) */
+let AUTOHOME = { at: 0, v: null };
+function autoHome() {
+  if (AUTOHOME.v && Date.now() - AUTOHOME.at < 30000) return AUTOHOME.v;
+  const names = { skincare: 'Skincare', kbeauty: 'K-Beauty', bath: 'Bath & Body', baby: 'Baby Care', fragrance: 'Fragrance', oral: 'Oral Care' };
+  let v = { title: 'Skincare & Beauty Products in Nigeria | Skinsentials22', desc: 'Shop authentic skincare and beauty products in Nigeria. Fast delivery and secure checkout at Skinsentials22.' };
+  try {
+    const list = productsAll().filter(p => p && !p.hidden && !p.draft), dc = new Map(), bc = new Map();
+    for (const p of list) { const d = p.deptLabel || names[p.dept || 'skincare'] || 'Skincare'; dc.set(d, (dc.get(d) || 0) + 1); const b = String(p.brand || '').trim(); if (b && b.toUpperCase() !== 'SKINSENTIALS22') bc.set(b, (bc.get(b) || 0) + 1); }
+    const top = m => [...m.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0]);
+    const join = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' & ' + a[a.length - 1];
+    const ds = top(dc);
+    if (ds.length) {
+      let t = '', n = Math.min(3, ds.length);
+      for (; n >= 1; n--) { t = join(ds.slice(0, n)) + ' in Nigeria | Skinsentials22'; if (t.length <= 70) break; }
+      const bs = top(bc).slice(0, 3);
+      let d = `Shop authentic ${join(ds.slice(0, 5)).toLowerCase().replace('k-beauty', 'K-Beauty')} in Nigeria${bs.length ? ', including ' + join(bs) : ''}. Fast delivery and secure checkout at Skinsentials22.`;
+      if (d.length > 160) d = `Shop authentic ${join(ds.slice(0, 3)).toLowerCase().replace('k-beauty', 'K-Beauty')} in Nigeria. Fast delivery and secure checkout at Skinsentials22.`;
+      v = { title: t, desc: d.slice(0, 160) };
+    }
+  } catch {}
+  AUTOHOME = { at: Date.now(), v }; return v;
+}
+
+const publicGeneral = () => { const g = getGeneral(), s = getSettings(), o = {}; for (const k of Object.keys(g)) if ((!k.startsWith('legal_') || k === 'legal_effective') && !PRIVATE_GEN.has(k)) o[k] = g[k]; o.site_url = SITE; o.whatsapp = s.whatsapp; o.instagram = s.instagram; o.legal_custom = LEGAL_IDS.filter(i => g['legal_' + i]); try { const a = autoHome(); o.auto_title = a.title; o.auto_desc = a.desc; } catch {} return o; };
 const maintOn = () => getGeneral().maintenance_on === '1';
 /* things added to every page the server sends: the live domain, tracking tags, Search Console tag, home page title and description */
 const OLD_DOMAIN = 'https://skinsentials22.com.ng';
@@ -93,23 +117,26 @@ const escA = v => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').repla
 const phoneIntl = v => { const x = String(v || '').replace(/[^\d+]/g, ''); return x.startsWith('+') ? x : x.startsWith('0') ? '+234' + x.slice(1) : '+' + x; };
 function injectHtml(h, home) {
   const g = getGeneral(), end = h.indexOf('</head>'); if (end < 0) return h;
-  let head = h.slice(0, end); const rest = h.slice(end);
+  let head = h.slice(0, end); let rest = h.slice(end);
   if (SITE !== OLD_DOMAIN) head = head.split(OLD_DOMAIN).join(SITE);
   head = head.replace(/(<script type="application\/ld\+json" id="sk-ld-base">)([\s\S]*?)(<\/script>)/, (m, a, j, c) => { try {
     const o = JSON.parse(j), org = (o['@graph'] || []).find(x => x && x['@type'] === 'Organization'); if (!org) return m; const s = getSettings();
-    if (g.store_name) org.name = g.store_name; if (g.support_email) org.email = g.support_email; if (g.support_phone) org.telephone = phoneIntl(g.support_phone); if (g.logo) org.logo = absUrl(g.logo);
+    if (g.store_name) org.name = g.store_name; try { const sa = seoaiGet(); if (sa.entity.description) org.description = sa.entity.description; if (sa.entity.sameAs.length) org.sameAs = [...new Set([].concat(org.sameAs || [], sa.entity.sameAs))]; if (!org.areaServed) org.areaServed = { '@type': 'Country', name: 'Nigeria' }; } catch {} if (g.support_email) org.email = g.support_email; if (g.support_phone) org.telephone = phoneIntl(g.support_phone); if (g.logo) org.logo = absUrl(g.logo);
     const same = [s.instagram ? 'https://www.instagram.com/' + s.instagram : '', ...GEN_SOCIAL.map(k => g[k])].filter(Boolean); if (GEN_SOCIAL.some(k => g[k])) org.sameAs = same;
     return a + JSON.stringify(o).replace(/</g, '\\u003c') + c; } catch { return m; } });
   if (home) {
     const swap = (re, v) => { head = head.replace(re, (m, a, b) => a + escA(v) + b); };
-    if (g.meta_title) { head = head.replace(/<title>[\s\S]*?<\/title>/, () => '<title>' + escA(g.meta_title) + '</title>'); swap(/(<meta property="og:title" content=")[^"]*(")/, g.meta_title); swap(/(<meta name="twitter:title" content=")[^"]*(")/, g.meta_title); }
-    if (g.meta_desc) { swap(/(<meta name="description" content=")[^"]*(")/, g.meta_desc); swap(/(<meta property="og:description" content=")[^"]*(")/, g.meta_desc); swap(/(<meta name="twitter:description" content=")[^"]*(")/, g.meta_desc); }
+    const au = (!g.meta_title || !g.meta_desc) ? autoHome() : null, mt = g.meta_title || (au && au.title) || '', md = g.meta_desc || (au && au.desc) || '';
+    if (mt) { head = head.replace(/<title>[\s\S]*?<\/title>/, () => '<title>' + escA(mt) + '</title>'); swap(/(<meta property="og:title" content=")[^"]*(")/, mt); swap(/(<meta name="twitter:title" content=")[^"]*(")/, mt); }
+    if (md) { swap(/(<meta name="description" content=")[^"]*(")/, md); swap(/(<meta property="og:description" content=")[^"]*(")/, md); swap(/(<meta name="twitter:description" content=")[^"]*(")/, md); }
     if (g.og_image) { swap(/(<meta property="og:image" content=")[^"]*(")/, absUrl(g.og_image)); swap(/(<meta name="twitter:image" content=")[^"]*(")/, absUrl(g.og_image)); }
   }
   let add = '';
   if (g.gsc_meta) add += `<meta name="google-site-verification" content="${escA(g.gsc_meta)}">`;
   if (g.ga_id) add += `<script async src="https://www.googletagmanager.com/gtag/js?id=${g.ga_id}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${g.ga_id}');</script>`;
   if (g.fb_pixel) add += `<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${g.fb_pixel}');fbq('track','PageView');</script>`;
+  head = head.replace(/<html lang="en"/, '<html lang="en-NG"');
+  { const r2 = injectMore(add, rest, !!home); add = r2[0]; rest = r2[1]; }
   return head + add + rest;
 }
 /* Paystack secret: the .env value wins; otherwise the key saved from Admin > Settings (never sent back to the browser) */
@@ -330,6 +357,54 @@ function saleFor(p, pc, t) {
 const pricedAll = () => { const pc = pricingCfg(), t = Date.now(); return productsAll().map(p => { const s = saleFor(p, pc, t); return s ? { ...p, price: s.price, was: s.was, salePct: s.pct } : p; }); };
 const getRev = k => +((db.prepare('SELECT v FROM settings WHERE k=?').get(k) || {}).v || 0);
 const bumpRev = k => { const n = getRev(k) + 1; db.prepare('INSERT INTO settings VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, String(n)); return n; };
+
+/* ---------- products.seed.json is LIVE ----------
+   Edit the file, save it, and within ~2 seconds the shop, every /product/<slug> page, /shop and /sitemap.xml follow it:
+   - a product added to the file appears;  - a product removed from the file disappears (only ones that came from the file);
+   - a product whose entry in the file CHANGED is updated (price, name, description ...). Entries you did not touch in the
+     file keep whatever you edited in Admin. A product you deleted in Admin stays deleted even if it is still in the file.
+   A broken file (invalid JSON) is ignored and the shop keeps working. An empty file never deletes anything. */
+const SEED = { last: 0, mt: 0 };
+function seedSync() {
+  const t0 = Date.now(); if (t0 - SEED.last < 2000) return; SEED.last = t0;
+  let f = ''; for (const n of ['products.seed.json', 'products_seed.json']) { const q = path.join(ROOT, n); if (fs.existsSync(q)) { f = q; break; } }
+  if (!f) return;
+  let mt; try { mt = fs.statSync(f).mtimeMs; } catch { return; }
+  if (mt === SEED.mt) return; SEED.mt = mt;
+  let seed; try { seed = JSON.parse(fs.readFileSync(f, 'utf8').replace(/^\uFEFF/, '')); } catch (e) { console.error('products.seed.json is not valid JSON, so it was ignored:', e.message); return; }
+  if (!Array.isArray(seed)) { console.error('products.seed.json must be a list [ ... ], so it was ignored.'); return; }
+  const hash = v => crypto.createHash('sha1').update(JSON.stringify(v)).digest('hex').slice(0, 12);
+  const mk = s => String(s || '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
+  const list = [], ids = new Set(); let bad = 0;
+  for (const raw of seed) {
+    if (!raw || typeof raw !== 'object' || typeof raw.name !== 'string' || !raw.name.trim() || !(+raw.price >= 0)) { bad++; continue; }
+    const p = { ...raw }; p.id = String(p.id != null && p.id !== '' ? p.id : mk(p.name));
+    if (!/^[\w.-]{1,64}$/.test(p.id) || ids.has(p.id)) { bad++; continue; }
+    ids.add(p.id); p.name = p.name.trim().slice(0, 160); p.price = Math.round(+p.price); list.push(p);
+  }
+  if (bad) console.error(`products.seed.json: ${bad} entr${bad === 1 ? 'y was' : 'ies were'} skipped (each product needs a name, a price and a unique id made of letters, numbers, - . _).`);
+  const out = tx(() => {
+    let st = {}; try { st = JSON.parse((db.prepare("SELECT v FROM settings WHERE k='seed_state'").get() || {}).v || '{}'); } catch {}
+    const have = new Map(db.prepare('SELECT id,data FROM products').all().map(r => [r.id, r.data]));
+    let pos = (db.prepare('SELECT MAX(pos) AS m FROM products').get() || {}).m; pos = pos == null ? -1 : pos;
+    const ins = db.prepare('INSERT INTO products VALUES(?,?,?)'), upd = db.prepare('UPDATE products SET data=? WHERE id=?'), del = db.prepare('DELETE FROM products WHERE id=?');
+    const setStock = db.prepare('INSERT INTO stock VALUES(?,?) ON CONFLICT(product_id) DO UPDATE SET qty=excluded.qty');
+    const next = {}; let added = 0, changed = 0, removed = 0;
+    for (const p of list) {
+      const hh = hash(p); next[p.id] = hh;
+      const known = p.id in st, rec = { ...p }; delete rec.stock;
+      if (!known && !have.has(p.id)) { ins.run(p.id, ++pos, JSON.stringify(rec)); if (typeof p.stock === 'number') setStock.run(p.id, Math.max(0, Math.round(p.stock))); added++; }
+      else if (known && st[p.id] !== hh && have.has(p.id)) { let old = {}; try { old = JSON.parse(have.get(p.id)); } catch {} upd.run(JSON.stringify({ ...old, ...rec }), p.id); if (typeof p.stock === 'number') setStock.run(p.id, Math.max(0, Math.round(p.stock))); changed++; }
+    }
+    if (list.length || !Object.keys(st).length) for (const id of Object.keys(st)) if (!(id in next) && have.has(id)) { del.run(id); db.prepare('DELETE FROM stock WHERE product_id=?').run(id); removed++; }
+    if (!list.length) Object.assign(next, st);   // an empty file never forgets what came from the file earlier
+    db.prepare("INSERT INTO settings VALUES('seed_state',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(JSON.stringify(next));
+    if (added || changed || removed) bumpRev('products_rev');
+    return { added, changed, removed };
+  });
+  if (out.added || out.changed || out.removed) { console.log(`products.seed.json: ${out.added} added, ${out.changed} updated, ${out.removed} removed.`); try { SEOQ.ping(); } catch {} }
+}
+try { seedSync(); } catch (e) { console.error('products.seed.json sync failed:', e.message); }
 const sha = x => crypto.createHash('sha256').update(String(x)).digest('hex');
 /* ---- Nigerian states, delivery zones and address detection (the same logic runs in the browser to preview the fee) ---- */
 const NG_STATES = ['Abia', 'Adamawa', 'Akwa Ibom', 'Anambra', 'Bauchi', 'Bayelsa', 'Benue', 'Borno', 'Cross River', 'Delta', 'Ebonyi', 'Edo', 'Ekiti', 'Enugu', 'FCT (Abuja)', 'Gombe', 'Imo', 'Jigawa', 'Kaduna', 'Kano', 'Katsina', 'Kebbi', 'Kogi', 'Kwara', 'Lagos', 'Nasarawa', 'Niger', 'Ogun', 'Ondo', 'Osun', 'Oyo', 'Plateau', 'Rivers', 'Sokoto', 'Taraba', 'Yobe', 'Zamfara'];
@@ -363,7 +438,8 @@ route('GET', '/api/products', () => {
   const products = productsAll(), pc = pricingCfg(), t = Date.now(), sales = {};   // product.price stays the regular price; sales[id] is what customers pay now
   for (const p of products) { const s = saleFor(p, pc, t); if (s) sales[p.id] = { price: s.price, was: s.was, pct: s.pct, endsAt: s.endsAt, label: s.label }; }
   let pts = {}; try { pts = GLOWPTS ? GLOWPTS.all(products, sales) : {}; } catch {}
-  return { products, rev: getRev('products_rev'), featured: FEATURED.ids(products), sales, pts };
+  let slugs = {}; try { slugs = SEO.slugs(); } catch {}
+  return { products, rev: getRev('products_rev'), featured: FEATURED.ids(products), sales, pts, slugs };
 });
 /* admin: one call gives everything the Discounts & Points page needs */
 route('GET', '/api/admin/pricing', { auth: 'admin' }, () => {
@@ -381,6 +457,242 @@ route('PUT', '/api/admin/pricing', { auth: 'admin', big: true }, ({ body }) => {
 });
 route('GET', '/api/brands', () => ({ brands: Object.fromEntries(db.prepare('SELECT name, logo FROM brands').all().map(r => [r.name, r.logo])) }));
 route('GET', '/api/content', () => { const c = contentRaw(); return c ? { has: true, slides: c.slides || null, posts: (c.posts || []).filter(p => p.pub), bar: c.bar || '', interval: c.interval, overlay: c.overlay, guides: Array.isArray(c.guides) ? c.guides : null, guideOn: c.guideOn !== false, guideSecs: c.guideSecs || 6 } : { has: false }; });
+/* ====================================================================================== */
+/*  Home header (hero) · visitor analytics · SEO + AEO + GEO + AIO + SXO settings         */
+/* ====================================================================================== */
+const sRead = (k, d) => { try { const v = (db.prepare('SELECT v FROM settings WHERE k=?').get(k) || {}).v; return v ? JSON.parse(v) : d; } catch { return d; } };
+const sWrite = (k, o) => db.prepare("INSERT INTO settings VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(k, JSON.stringify(o));
+const sHas = k => { try { return !!(db.prepare('SELECT v FROM settings WHERE k=?').get(k) || {}).v; } catch { return false; } };
+const hEsc = v => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const lagosDay = t => new Date(t + 3600000).toISOString().slice(0, 10);   // Nigeria is UTC+1 all year
+
+/* ---------------- 1. Home header ---------------- */
+const HERO_MODES = [
+  { id: 'fade', name: 'Fade', desc: 'Headers cross-fade into each other. Calm and elegant.' },
+  { id: 'slide', name: 'Slide', desc: 'Each header slides in from the side, one after the other.' },
+  { id: 'vertical', name: 'Vertical slide', desc: 'Headers slide up from the bottom.' },
+  { id: 'swipe', name: 'Swipe (drag or touch)', desc: 'Visitors drag or swipe with a finger or mouse and the header follows their hand.' },
+  { id: 'zoom', name: 'Zoom', desc: 'The next header zooms in while the old one fades away.' },
+  { id: 'kenburns', name: 'Slow pan and zoom', desc: 'Photos drift slowly while the text fades in. Cinematic.' },
+  { id: 'flip', name: '3D flip', desc: 'Headers flip over like a card.' },
+  { id: 'reveal', name: 'Wipe reveal', desc: 'The next header is revealed with a wipe from left to right.' },
+  { id: 'stack', name: 'Card stack', desc: 'Headers sit like a stack of cards and the top one flies away.' },
+  { id: 'list', name: 'One after the other (list)', desc: 'Every header is shown as its own banner, one below the other, on the home page.' },
+  { id: 'static', name: 'Single header', desc: 'Only the first header is shown. Nothing moves.' }
+];
+const HERO_PAGES = { home: '/', catalog: '/shop', 'video-hub': '/videos', quiz: '/skin-quiz', consult: '/skin-consultation', ingredients: '/ingredients', giftcard: '/gift-cards', brands: '/brands', blog: '/journal', glow: '/glow-rewards' };
+const heroLink = v => { v = String(v || '').trim().slice(0, 300); if (!v) return ''; if (/^page:/.test(v)) return HERO_PAGES[v.slice(5)] !== undefined ? v : ''; if (/^\/(?!\/)[^\s"'<>]*$/.test(v)) return v; if (/^https:\/\/[^\s"'<>]+$/i.test(v)) return v; if (/^(tel:\+?[0-9 ()-]{5,20}|mailto:[^\s"'<>]+@[^\s"'<>]+)$/i.test(v)) return v; return ''; };
+const heroImg = v => { v = String(v || '').trim(); return v.length <= 600 && /^(\/uploads\/[\w./%~-]+|https:\/\/[^\s"'<>]+)$/i.test(v) ? v : ''; };
+const HERO_SLIDE0 = { on: true, tone: 'dark', align: 'left', badge: 'Video-First Skincare Discovery', title: 'Skincare Made Clear.', accent: 'Routines Made for You.',
+  text: 'Discover science-backed products designed for your skin through expert video guides, plain-language ingredient breakdowns, and tailored routines.', image: '',
+  b1: { label: 'Take Skin Finder Quiz', link: 'page:quiz' }, b2: { label: 'Watch & Shop Videos', link: 'page:video-hub' } };
+const heroClean = b => {
+  b = b && typeof b === 'object' ? b : {}; const t = (v, n) => plainTxt(v, n).trim();
+  const slides = (Array.isArray(b.slides) ? b.slides : []).slice(0, 20).map((s, i) => { s = s || {};
+    const btn = x => { x = x || {}; const label = t(x.label, 40), link = heroLink(x.link); return label && link ? { label, link } : { label: '', link: '' }; };
+    const o = { on: s.on !== false, tone: s.tone === 'light' ? 'light' : 'dark', align: s.align === 'center' ? 'center' : 'left', badge: t(s.badge, 60), title: t(s.title, 120), accent: t(s.accent, 120), text: t(s.text, 400), image: heroImg(s.image), b1: btn(s.b1), b2: btn(s.b2) };
+    if (!o.title) throw new HttpError(400, `Header ${i + 1} needs a headline.`); return o; });
+  if (!slides.length) throw new HttpError(400, 'Add at least one header.');
+  if (!slides.some(s => s.on)) throw new HttpError(400, 'Switch on at least one header (tick Show).');
+  const num = (v, lo, hi, d) => { v = Math.round(+v); return isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
+  return { mode: HERO_MODES.some(m => m.id === b.mode) ? b.mode : 'fade', autoplay: b.autoplay !== false, interval: num(b.interval, 3, 30, 6), pause: b.pause !== false, arrows: b.arrows !== false, dots: b.dots !== false, overlay: num(b.overlay, 0, 95, 55), slides };
+};
+const heroGet = () => { try { if (sHas('hero')) return heroClean(sRead('hero', {})); } catch {} return heroClean({ slides: [HERO_SLIDE0] }); };
+route('GET', '/api/hero', () => ({ custom: sHas('hero'), hero: heroGet() }));
+route('GET', '/api/admin/hero', { auth: 'admin' }, () => ({ hero: heroGet(), defaults: heroClean({ slides: [HERO_SLIDE0] }), custom: sHas('hero'), modes: HERO_MODES }));
+route('PUT', '/api/admin/hero', { auth: 'admin', big: true }, ({ body }) => { const h = heroClean(body && body.hero); sWrite('hero', h); try { SEOQ.ping(); } catch {} return { ok: true, hero: h }; });
+const heroHref = l => l.startsWith('page:') ? HERO_PAGES[l.slice(5)] : l;
+const heroInner = s => {
+  const L = s.tone === 'light', c = s.align === 'center';
+  const btn = (x, primary) => !x.label ? '' : `<a href="${hEsc(heroHref(x.link))}" ${x.link.startsWith('page:') ? `onclick="event.preventDefault();navigateTo('${x.link.slice(5)}')"` : /^https?:/i.test(x.link) && !x.link.startsWith(SITE) ? 'rel="noopener"' : ''} class="${primary ? (L ? 'bg-white text-brand-navy hover:bg-brand-mist' : 'bg-brand-navy hover:bg-brand-blue text-white') + ' px-8 py-4 rounded-full font-medium tracking-wide transition-all duration-300 shadow-lg hover:shadow-xl text-center' : (L ? 'border border-white text-white hover:bg-white hover:text-brand-navy' : 'border border-brand-navy text-brand-navy hover:bg-brand-navy hover:text-white') + ' px-8 py-4 rounded-full font-medium tracking-wide transition-all duration-300 text-center'}">${hEsc(x.label)}</a>`;
+  return `${s.badge ? `<span class="inline-block px-3 py-1 ${L ? 'bg-white/15 text-white' : 'bg-brand-mist text-brand-blue'} text-xs font-semibold uppercase tracking-widest rounded-full">${hEsc(s.badge)}</span>` : ''}` +
+    `<h1 class="font-serif text-4xl sm:text-5xl lg:text-6xl font-bold leading-tight ${L ? 'text-white' : 'text-brand-navy'}">${hEsc(s.title)}${s.accent ? `<br><span class="italic font-normal ${L ? 'text-white/80' : 'text-brand-blue'}">${hEsc(s.accent)}</span>` : ''}</h1>` +
+    (s.text ? `<p class="${L ? 'text-white/85' : 'text-brand-slate'} text-base sm:text-lg max-w-xl font-light leading-relaxed ${c ? 'mx-auto' : ''}">${hEsc(s.text)}</p>` : '') +
+    (s.b1.label || s.b2.label ? `<div class="flex flex-col sm:flex-row gap-4 pt-2 ${c ? 'justify-center' : ''}">${btn(s.b1, true)}${btn(s.b2, false)}</div>` : '');
+};
+
+/* ---------------- 2. Welcome offer (turns visitors into customers) ---------------- */
+const OFFER_DEFAULT = { on: false, trigger: 'delay', delay: 25, headline: 'Get a welcome treat on your first order', text: 'Join our list for skincare tips, new arrivals and offers. We will never spam you.', button: 'Send me the offer', field: 'email', success: 'Thank you! Check your inbox soon. Your offer is also waiting at checkout.', code: '', repeatDays: 7 };
+const offerClean = b => { b = b && typeof b === 'object' ? b : {}; const t = (v, n, f) => plainTxt(v, n).trim() || f, num = (v, lo, hi, d) => { v = Math.round(+v); return isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
+  return { on: !!b.on, trigger: ['delay', 'exit', 'scroll'].includes(b.trigger) ? b.trigger : 'delay', delay: num(b.delay, 3, 300, 25), headline: t(b.headline, 100, OFFER_DEFAULT.headline), text: t(b.text, 300, OFFER_DEFAULT.text), button: t(b.button, 40, OFFER_DEFAULT.button), field: b.field === 'phone' ? 'phone' : 'email', success: t(b.success, 300, OFFER_DEFAULT.success), code: plainShort(b.code, 40).trim(), repeatDays: num(b.repeatDays, 1, 90, 7) }; };
+const offerGet = () => { try { if (sHas('offer')) return offerClean(sRead('offer', {})); } catch {} return offerClean(OFFER_DEFAULT); };
+route('GET', '/api/admin/offer', { auth: 'admin' }, () => ({ offer: offerGet() }));
+route('PUT', '/api/admin/offer', { auth: 'admin' }, ({ body }) => { const o = offerClean(body && body.offer); sWrite('offer', o); return { ok: true, offer: o }; });
+
+/* ---------------- 3. SEO + AEO + GEO + AIO + SXO settings ---------------- */
+const SEOAI_DEFAULT = {
+  aiMode: 'all', llms: true, homeFaq: true, productFaq: true, faqTitle: 'Frequently asked questions',
+  entity: { description: '', region: 'NG', placename: '', sameAs: [] },
+  policies: { delivery: '', payment: '', returns: '' },
+  faqs: [
+    { q: 'Does Skinsentials22 deliver across Nigeria?', a: 'Yes. We deliver to customers across Nigeria. Your delivery fee is calculated at checkout from the state you choose.' },
+    { q: 'How can I pay for my order?', a: 'At checkout you will see the payment options we currently offer. These can include card, bank, USSD or instant transfer through Paystack, direct bank transfer, pay on delivery and ordering through DM.' },
+    { q: 'How do I choose the right skincare products for my skin?', a: 'Take our free Skin Finder Quiz to get product matches from our shop, or request a skin consultation and our team will recommend a routine for your skin type and concerns.' },
+    { q: 'Can I get a skin consultation?', a: 'Yes. Fill in the short consultation form with your skin type and concerns and our team will continue the conversation with you on WhatsApp.' }
+  ]
+};
+const seoaiClean = b => {
+  b = b && typeof b === 'object' ? b : {}; const d = SEOAI_DEFAULT, t = (v, n) => plainTxt(v, n).trim(), e0 = b.entity && typeof b.entity === 'object' ? b.entity : {}, p0 = b.policies && typeof b.policies === 'object' ? b.policies : {};
+  const faqs = (Array.isArray(b.faqs) ? b.faqs : []).slice(0, 50).map(f => { f = f || {}; return { q: t(f.q, 200), a: t(f.a, 800) }; }).filter(f => f.q && f.a);
+  const sa = (Array.isArray(e0.sameAs) ? e0.sameAs : String(e0.sameAs || '').split(/\r?\n/)).map(x => String(x).trim().slice(0, 200)).filter(x => /^https:\/\/[^\s"'<>]+$/i.test(x)).slice(0, 10);
+  const region = String(e0.region || '').trim().toUpperCase();
+  return { aiMode: ['all', 'search', 'none'].includes(b.aiMode) ? b.aiMode : 'all', llms: b.llms !== false, homeFaq: b.homeFaq !== false, productFaq: b.productFaq !== false, faqTitle: t(b.faqTitle, 80) || d.faqTitle,
+    entity: { description: t(e0.description, 600), region: /^[A-Z]{2}(-[A-Z0-9]{1,3})?$/.test(region) ? region : 'NG', placename: t(e0.placename, 60), sameAs: sa },
+    policies: { delivery: t(p0.delivery, 600), payment: t(p0.payment, 600), returns: t(p0.returns, 600) }, faqs: Array.isArray(b.faqs) ? faqs : d.faqs };
+};
+const seoaiGet = () => { try { if (sHas('seoai')) return seoaiClean(sRead('seoai', {})); } catch {} return seoaiClean(SEOAI_DEFAULT); };
+route('GET', '/api/admin/seoai', { auth: 'admin' }, () => ({ seoai: seoaiGet(), defaults: seoaiClean(SEOAI_DEFAULT), custom: sHas('seoai') }));
+route('PUT', '/api/admin/seoai', { auth: 'admin', big: true }, ({ body }) => { const o = seoaiClean(body && body.seoai); sWrite('seoai', o); try { SEOQ.ping(); } catch {} return { ok: true, seoai: o }; });
+route('GET', '/api/admin/seo-health', { auth: 'admin' }, () => SEO.health());
+
+const AI_SEARCH_BOTS = ['OAI-SearchBot', 'ChatGPT-User', 'PerplexityBot', 'Perplexity-User', 'Claude-SearchBot', 'Claude-User', 'DuckAssistBot', 'MistralAI-User', 'YouBot'];
+const AI_TRAIN_BOTS = ['GPTBot', 'ClaudeBot', 'anthropic-ai', 'Google-Extended', 'Applebot-Extended', 'CCBot', 'Bytespider', 'Amazonbot', 'cohere-ai', 'Meta-ExternalAgent', 'Diffbot', 'ImagesiftBot', 'Omgilibot'];
+function robotsTxt(site) {
+  const sa = seoaiGet(), dis = 'Disallow: /api/\nDisallow: /uploads/private/\n', ok = 'Allow: /\n' + dis;
+  const grp = (agents, allow) => agents.map(a => `User-agent: ${a}\n`).join('') + (allow ? ok : 'Disallow: /\n') + '\n';
+  let o = grp(['Googlebot'], true) + 'User-agent: Googlebot-Image\nAllow: /\n\n' + grp(['bingbot'], true);
+  if (sa.aiMode === 'all') o += grp(AI_SEARCH_BOTS.concat(AI_TRAIN_BOTS), true);
+  else if (sa.aiMode === 'search') o += grp(AI_SEARCH_BOTS, true) + grp(AI_TRAIN_BOTS, false);
+  else o += grp(AI_SEARCH_BOTS.concat(AI_TRAIN_BOTS), false);
+  o += grp(['*'], true) + `Sitemap: ${site}/sitemap.xml\n`;
+  if (sa.llms) o += `\n# AI-readable summary of this store: ${site}/llms.txt (full catalogue: ${site}/llms-full.txt)\n`;
+  return o;
+}
+
+/* ---------------- 4. Visitor analytics (first-party, no cookies, no IP stored) ---------------- */
+db.exec(`CREATE TABLE IF NOT EXISTS an_hits(id INTEGER PRIMARY KEY AUTOINCREMENT, t INTEGER NOT NULL, day TEXT NOT NULL, vid TEXT NOT NULL, sid TEXT NOT NULL, kind TEXT NOT NULL, path TEXT, src TEXT, host TEXT, dev TEXT, br TEXT, tz TEXT, nv INTEGER DEFAULT 0, pid TEXT, val INTEGER DEFAULT 0);
+CREATE INDEX IF NOT EXISTS an_hits_t ON an_hits(t); CREATE INDEX IF NOT EXISTS an_hits_k ON an_hits(kind, day);
+CREATE TABLE IF NOT EXISTS an_bots(day TEXT NOT NULL, bot TEXT NOT NULL, kind TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(day, bot));
+CREATE TABLE IF NOT EXISTS an_vitals(id INTEGER PRIMARY KEY AUTOINCREMENT, day TEXT NOT NULL, m TEXT NOT NULL, v REAL NOT NULL, dev TEXT);
+CREATE INDEX IF NOT EXISTS an_vit_d ON an_vitals(day, m);`);
+const AN_KEEP_DAYS = 400;
+const anPurge = () => { try { const d = lagosDay(now() - AN_KEEP_DAYS * 864e5); db.prepare('DELETE FROM an_hits WHERE day<?').run(d); db.prepare('DELETE FROM an_bots WHERE day<?').run(d); db.prepare('DELETE FROM an_vitals WHERE day<?').run(d); } catch {} };
+anPurge(); setInterval(anPurge, 24 * 3600 * 1000).unref();
+const BOTS = [
+  [/googlebot|google-inspectiontool|adsbot-google|apis-google|mediapartners-google|google-read-aloud|storebot-google/i, 'Googlebot', 'search'], [/bingbot|bingpreview|msnbot/i, 'Bingbot', 'search'], [/duckduckbot/i, 'DuckDuckBot', 'search'], [/yandex/i, 'YandexBot', 'search'], [/baiduspider/i, 'Baiduspider', 'search'], [/applebot/i, 'Applebot', 'search'], [/slurp/i, 'Yahoo Slurp', 'search'],
+  [/oai-searchbot/i, 'OAI-SearchBot (ChatGPT search)', 'ai-search'], [/chatgpt-user/i, 'ChatGPT-User', 'ai-search'], [/perplexity-user/i, 'Perplexity-User', 'ai-search'], [/perplexitybot/i, 'PerplexityBot', 'ai-search'], [/claude-user/i, 'Claude-User', 'ai-search'], [/claude-searchbot/i, 'Claude-SearchBot', 'ai-search'], [/duckassistbot/i, 'DuckAssistBot', 'ai-search'], [/mistralai-user/i, 'MistralAI-User', 'ai-search'], [/youbot/i, 'YouBot', 'ai-search'],
+  [/gptbot/i, 'GPTBot (OpenAI)', 'ai-train'], [/claudebot/i, 'ClaudeBot (Anthropic)', 'ai-train'], [/anthropic-ai/i, 'anthropic-ai', 'ai-train'], [/ccbot/i, 'CCBot (Common Crawl)', 'ai-train'], [/bytespider/i, 'Bytespider (ByteDance)', 'ai-train'], [/amazonbot/i, 'Amazonbot', 'ai-train'], [/cohere-ai/i, 'cohere-ai', 'ai-train'], [/meta-externalagent|meta-externalfetcher/i, 'Meta AI crawler', 'ai-train'], [/diffbot/i, 'Diffbot', 'ai-train'], [/imagesiftbot/i, 'ImagesiftBot', 'ai-train'], [/omgili/i, 'Omgilibot', 'ai-train'],
+  [/facebookexternalhit|facebot/i, 'Facebook link preview', 'social'], [/twitterbot/i, 'X (Twitter) link preview', 'social'], [/linkedinbot/i, 'LinkedIn link preview', 'social'], [/whatsapp\/|whatsapp$/i, 'WhatsApp link preview', 'social'], [/slackbot|telegrambot|discordbot|pinterestbot/i, 'Chat link preview', 'social'],
+  [/semrush|ahrefs|mj12|dotbot|petalbot|seznam|screaming frog|rogerbot/i, 'SEO tool crawlers', 'other'], [/bot\b|crawl|spider|headless|lighthouse|pagespeed|gtmetrix|python-requests|curl\/|wget\/|go-http-client|okhttp|java\//i, 'Other bots', 'other']
+];
+const botOf = ua => { ua = String(ua || ''); if (!ua) return { name: 'No user agent', kind: 'other' }; for (const [re, name, kind] of BOTS) if (re.test(ua)) return { name, kind }; return null; };
+const anBotHit = req => {
+  if (req.method !== 'GET') return; const u = String(req.url || '/').split('?')[0];
+  if (u.startsWith('/api/') || /\.(css|js|mjs|png|jpe?g|webp|gif|svg|ico|woff2?|ttf|map|mp4|webm|json)$/i.test(u)) return;
+  const b = botOf(req.headers['user-agent']); if (!b) return;
+  db.prepare('INSERT INTO an_bots(day,bot,kind,n) VALUES(?,?,?,1) ON CONFLICT(day,bot) DO UPDATE SET n=n+1').run(lagosDay(now()), b.name, b.kind);
+};
+const AI_HOSTS = /(^|\.)(chatgpt\.com|chat\.openai\.com|openai\.com|perplexity\.ai|gemini\.google\.com|bard\.google\.com|copilot\.microsoft\.com|claude\.ai|poe\.com|you\.com|phind\.com|meta\.ai|deepseek\.com|grok\.com|x\.ai|mistral\.ai|kagi\.com|duck\.ai)$/i;
+const SEARCH_HOSTS = /(^|\.)(google\.[a-z.]+|bing\.com|duckduckgo\.com|yahoo\.com|yandex\.[a-z]+|ecosia\.org|baidu\.com|brave\.com|startpage\.com)$/i;
+const SOCIAL_HOSTS = /(^|\.)(instagram\.com|facebook\.com|fb\.com|fb\.me|tiktok\.com|t\.co|twitter\.com|x\.com|youtube\.com|youtu\.be|pinterest\.[a-z]+|snapchat\.com|linkedin\.com|lnkd\.in|whatsapp\.com|wa\.me|telegram\.org|t\.me|threads\.net|reddit\.com)$/i;
+const anSource = (host, u) => {
+  u = u || {}; const us = String(u.s || '').toLowerCase(), um = String(u.m || '').toLowerCase();
+  if (/cpc|ppc|paid|display|cpm/.test(um)) return 'Paid ads'; if (/email|newsletter|sms/.test(um) || /^(email|newsletter)$/.test(us)) return 'Email & messages';
+  if (/chatgpt|openai|perplexity|gemini|copilot|claude|deepseek/.test(us) || (host && AI_HOSTS.test(host))) return 'AI assistants';
+  if (host && SEARCH_HOSTS.test(host)) return 'Search engines'; if ((host && SOCIAL_HOSTS.test(host)) || um === 'social' || /instagram|facebook|tiktok|whatsapp|twitter|youtube|snapchat|pinterest/.test(us)) return 'Social media';
+  if (host) return 'Other websites'; if (us || um) return 'Campaigns'; return 'Direct';
+};
+const anBrowser = ua => { ua = String(ua || ''); return /Instagram/i.test(ua) ? 'Instagram app' : /FBAN|FBAV/i.test(ua) ? 'Facebook app' : /TikTok|musical_ly/i.test(ua) ? 'TikTok app' : /SamsungBrowser/i.test(ua) ? 'Samsung Internet' : /OPR\/|Opera/i.test(ua) ? 'Opera' : /Edg\//i.test(ua) ? 'Edge' : /Firefox\//i.test(ua) ? 'Firefox' : /Chrome\/|CriOS/i.test(ua) ? 'Chrome' : /Safari\//i.test(ua) ? 'Safari' : 'Other'; };
+const idOk = v => /^[a-z0-9]{8,40}$/i.test(String(v || '')) ? String(v) : '';
+const anIns = db.prepare('INSERT INTO an_hits(t,day,vid,sid,kind,path,src,host,dev,br,tz,nv,pid,val) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+route('POST', '/api/track', { limit: ['trk', 240] }, ({ req, body }) => {
+  const ua = String(req.headers['user-agent'] || ''); if (botOf(ua)) return { ok: true };
+  const b = body && typeof body === 'object' ? body : {}, ev = ['pv', 'prod', 'cart', 'chk', 'lead', 'vit'].includes(b.ev) ? b.ev : '', vid = idOk(b.vid), sid = idOk(b.sid); if (!ev || !vid || !sid) return { ok: true };
+  const t = now(), day = lagosDay(t), w = +b.w || 0, dev = w && w < 768 ? 'Mobile' : w && w < 1100 ? 'Tablet' : 'Desktop';
+  if (ev === 'vit') { const v = b.v && typeof b.v === 'object' ? b.v : {}; for (const m of ['lcp', 'cls', 'inp', 'ttfb']) { const x = +v[m]; if (v[m] != null && isFinite(x) && x >= 0 && x < 100000) db.prepare('INSERT INTO an_vitals(day,m,v,dev) VALUES(?,?,?,?)').run(day, m, x, dev); } return { ok: true }; }
+  let path = String(b.p || '/').split('?')[0].slice(0, 200); if (path[0] !== '/') path = '/' + path;
+  let host = '', src = null; if (b.first) { try { const h = new URL(String(b.r || '')).hostname.replace(/^www\./, '').toLowerCase(); if (h && h !== String(req.headers.host || '').replace(/:\d+$/, '').replace(/^www\./, '').toLowerCase()) host = h; } catch {} src = anSource(host, b.u); }
+  const pid = ['prod', 'cart'].includes(ev) ? String(b.pid || '').slice(0, 64) : null;
+  anIns.run(t, day, vid, sid, ev, path, src, host || null, dev, anBrowser(ua), String(b.tz || '').slice(0, 40), b.nv ? 1 : 0, pid, Math.max(0, Math.round(+b.val || 0)));
+  return { ok: true };
+});
+const anOrder = (body, total) => { const vid = idOk(body && body.vid), sid = idOk(body && body.sid); if (!vid || !sid) return; anIns.run(now(), lagosDay(now()), vid, sid, 'ord', '/', null, null, null, null, null, 0, null, Math.round(+total || 0)); };
+const tzName = tz => ({ 'Africa/Lagos': 'Nigeria', 'Europe/London': 'United Kingdom', 'America/New_York': 'USA (East)', 'America/Chicago': 'USA (Central)', 'America/Los_Angeles': 'USA (West)', 'America/Toronto': 'Canada', 'Africa/Accra': 'Ghana', 'Africa/Nairobi': 'Kenya', 'Africa/Johannesburg': 'South Africa', 'Africa/Abidjan': 'Ivory Coast', 'Africa/Douala': 'Cameroon', 'Asia/Dubai': 'UAE', 'Europe/Berlin': 'Germany', 'Europe/Paris': 'France', 'Asia/Kolkata': 'India' })[tz] || (tz ? tz.replace(/_/g, ' ') : 'Unknown');
+const p75 = a => a.length ? a[Math.min(a.length - 1, Math.floor(0.75 * (a.length - 1) + 0.5))] : null;
+function anStats(days) {
+  days = [1, 7, 30, 90].includes(days) ? days : 7; const t1 = now(), dayList = []; for (let i = days - 1; i >= 0; i--) dayList.push(lagosDay(t1 - i * 864e5)); const d0 = dayList[0];
+  const all = (sql, ...a) => db.prepare(sql).all(...a), one = (sql, ...a) => db.prepare(sql).get(...a) || {};
+  const k = one("SELECT COUNT(DISTINCT vid) v, COUNT(DISTINCT sid) s, COUNT(*) p FROM an_hits WHERE kind='pv' AND day>=?", d0);
+  const nw = one("SELECT COUNT(DISTINCT vid) n FROM an_hits WHERE kind='pv' AND nv=1 AND day>=?", d0).n || 0;
+  const bounce = one("SELECT COUNT(*) n FROM (SELECT sid FROM an_hits WHERE kind='pv' AND day>=? GROUP BY sid HAVING COUNT(*)=1)", d0).n || 0;
+  const live = one("SELECT COUNT(DISTINCT vid) n FROM an_hits WHERE kind='pv' AND t>?", t1 - 5 * 60000).n || 0;
+  const sm = new Map(all("SELECT day, COUNT(DISTINCT vid) v, COUNT(*) p FROM an_hits WHERE kind='pv' AND day>=? GROUP BY day", d0).map(r => [r.day, r]));
+  const series = dayList.map(d => ({ day: d, visitors: (sm.get(d) || {}).v || 0, views: (sm.get(d) || {}).p || 0 }));
+  const names = new Map(); try { for (const p of productsAll()) names.set(String(p.id), p.name); } catch {}
+  const prodRows = all("SELECT pid, SUM(kind='prod') views, SUM(kind='cart') carts FROM an_hits WHERE kind IN ('prod','cart') AND day>=? AND pid IS NOT NULL AND pid!='' GROUP BY pid ORDER BY views DESC, carts DESC LIMIT 12", d0).map(r => ({ id: r.pid, name: names.get(r.pid) || r.pid, views: r.views || 0, carts: r.carts || 0 }));
+  const fun = {}; for (const kd of ['pv', 'prod', 'cart', 'chk', 'ord']) fun[kd] = one('SELECT COUNT(DISTINCT vid) n FROM an_hits WHERE kind=? AND day>=?', kd, d0).n || 0;
+  const startMs = Date.parse(d0 + 'T00:00:00+01:00');
+  const od = one("SELECT COUNT(*) n, COALESCE(SUM(CASE WHEN paid=1 THEN total ELSE 0 END),0) rev, COALESCE(SUM(paid),0) paid FROM orders WHERE created>=? AND status!='Cancelled'", startMs);
+  const vit = {}; for (const m of ['lcp', 'cls', 'inp', 'ttfb']) { const a = all('SELECT v FROM an_vitals WHERE m=? AND day>=? ORDER BY v', m, d0).map(r => r.v); vit[m] = { p75: p75(a), n: a.length }; }
+  const srcRows = all("SELECT src name, COUNT(DISTINCT sid) n FROM an_hits WHERE kind='pv' AND src IS NOT NULL AND src!='' AND day>=? GROUP BY src ORDER BY n DESC", d0);
+  return { days, since: d0, series, live,
+    kpi: { visitors: k.v || 0, sessions: k.s || 0, views: k.p || 0, newVisitors: nw, returning: Math.max(0, (k.v || 0) - nw), bounceRate: k.s ? Math.round(bounce / k.s * 100) : 0, pagesPerVisit: k.s ? Math.round(k.p / k.s * 10) / 10 : 0, orders: od.n || 0, paidOrders: od.paid || 0, revenue: od.rev || 0, leads: one("SELECT COUNT(*) n FROM an_hits WHERE kind='lead' AND day>=?", d0).n || 0, conversion: k.v ? Math.round((fun.ord || 0) / k.v * 1000) / 10 : 0 },
+    funnel: fun, pages: all("SELECT path, COUNT(*) n, COUNT(DISTINCT vid) v FROM an_hits WHERE kind='pv' AND day>=? GROUP BY path ORDER BY n DESC LIMIT 12", d0), products: prodRows,
+    sources: srcRows, hosts: all("SELECT host name, src, COUNT(DISTINCT sid) n FROM an_hits WHERE kind='pv' AND host IS NOT NULL AND host!='' AND day>=? GROUP BY host ORDER BY n DESC LIMIT 10", d0),
+    devices: all("SELECT dev name, COUNT(DISTINCT vid) n FROM an_hits WHERE kind='pv' AND day>=? GROUP BY dev ORDER BY n DESC", d0), browsers: all("SELECT br name, COUNT(DISTINCT vid) n FROM an_hits WHERE kind='pv' AND day>=? GROUP BY br ORDER BY n DESC LIMIT 8", d0),
+    places: (() => { const m = new Map(); for (const r of all("SELECT tz, COUNT(DISTINCT vid) n FROM an_hits WHERE kind='pv' AND day>=? GROUP BY tz", d0)) { const n = tzName(r.tz); m.set(n, (m.get(n) || 0) + r.n); } return [...m.entries()].map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n).slice(0, 8); })(),
+    bots: all('SELECT bot name, kind, SUM(n) n FROM an_bots WHERE day>=? GROUP BY bot, kind ORDER BY n DESC LIMIT 20', d0), vitals: vit,
+    cartNoOrder: one("SELECT COUNT(DISTINCT vid) n FROM an_hits WHERE kind='cart' AND day>=? AND vid NOT IN (SELECT vid FROM an_hits WHERE kind='ord' AND day>=?)", d0, d0).n || 0 };
+}
+route('GET', '/api/admin/analytics', { auth: 'admin' }, ({ query }) => anStats(parseInt(query.get('days'), 10) || 7));
+
+/* ---------------- 5. what the page HTML gets: header, FAQ, AI hints, geo ---------------- */
+function injectMore(add, rest, home) {
+  const sa = seoaiGet(), g = getGeneral(); let hero = null; try { if (sHas('hero')) hero = heroGet(); } catch {}
+  const jsn = o => JSON.stringify(o).replace(/</g, '\\u003c');
+  if (hero) { add += `<script>window.__SK_HERO__=${jsn(hero)}</script>`; const f = hero.slides.find(s => s.on); if (home && f && f.image) add += `<link rel="preload" as="image" href="${hEsc(f.image)}" fetchpriority="high">`; }
+  const of = offerGet(); if (of.on) add += `<script>window.__SK_OFFER__=${jsn({ on: true, trigger: of.trigger, delay: of.delay, headline: of.headline, text: of.text, button: of.button, field: of.field, success: of.success, code: of.code, repeatDays: of.repeatDays })}</script>`;
+  add += `<script>window.__SK_SEOAI__=${jsn({ productFaq: sa.productFaq })}</script>`;
+  add += `<meta name="geo.region" content="${hEsc(sa.entity.region)}">` + (sa.entity.placename ? `<meta name="geo.placename" content="${hEsc(sa.entity.placename)}">` : '');
+  if (sa.llms) add += `<link rel="alternate" type="text/plain" href="${SITE}/llms.txt" title="Summary for AI assistants">`;
+  if (home && sa.homeFaq && sa.faqs.length) add += `<script type="application/ld+json" id="sk-ld-faq">${jsn({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: sa.faqs.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) })}</script>`;
+  if (home && hero) { const a = rest.indexOf('<div id="hero-copy"'), b = rest.indexOf('<!-- Featured Guide'), s = hero.slides.find(x => x.on); if (a >= 0 && b > a && s) rest = rest.slice(0, a) + `<div id="hero-copy" class="lg:col-span-7 space-y-6" data-hh="ssr">${heroInner(s)}</div>\r\n\r\n                        ` + rest.slice(b); }
+  const faqHtml = sa.homeFaq && sa.faqs.length ? `<section id="home-faq" class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16"><h2 class="font-serif text-3xl font-bold text-brand-navy text-center mb-8">${hEsc(sa.faqTitle)}</h2><div class="space-y-3">${sa.faqs.map(f => `<details class="bg-white border border-brand-stone rounded-2xl p-5"><summary class="font-semibold text-brand-navy cursor-pointer">${hEsc(f.q)}</summary><p class="mt-3 text-sm text-brand-slate leading-relaxed">${hEsc(f.a)}</p></details>`).join('')}</div></section>` : '';
+  rest = rest.replace('<!--SK_HOME_FAQ-->', () => faqHtml);
+  return [add, rest];
+}
+
+/* ---------- Skin quiz + consultation form: written in Admin > Skin Quiz ---------- */
+const QUIZ_DEFAULT = {
+  title: 'Skin Finder Quiz', intro: 'Answer a few quick questions and we will match you with products from our shop.',
+  questions: [
+    { q: 'How does your skin feel midday?', answers: [
+      { label: 'Tight, flaky, or lacks glow', tags: 'dry, hydrat, moistur, ceramide, hyaluronic, squalane, nourish' },
+      { label: 'Shiny or oily across T-zone', tags: 'oily, oil control, niacinamide, salicylic, mattif, pore, gel' },
+      { label: 'Easily irritated or prone to redness', tags: 'sensitive, sooth, calm, centella, redness, gentle, panthenol, cica' }] },
+    { q: 'What is your primary skincare goal?', answers: [
+      { label: 'Deep moisture & barrier repair', tags: 'hydrat, moistur, barrier, ceramide, hyaluronic, repair' },
+      { label: 'Fading dark spots & even tone', tags: 'bright, dark spot, vitamin c, ascorbic, even tone, niacinamide, arbutin, glow' },
+      { label: 'Calming inflammation & balance', tags: 'sooth, calm, centella, redness, balanc, aloe, cica' }] },
+    { q: 'What texture do you prefer?', answers: [
+      { label: 'Rich, comforting cream', tags: 'cream, rich, balm, butter, nourish' },
+      { label: 'Lightweight gel or serum', tags: 'gel, serum, lightweight, essence, toner, water' }] }
+  ],
+  resultTitle: 'Your Custom Routine Match', resultNote: 'Educational guidance based on your answers. It is general information, not medical advice.', maxMatches: 3,
+  consult: { heading: 'Talk to us about', accent: 'your skin.', intro: 'Tell us your skin type and concerns and our team will recommend a routine that fits. Prefer to start on your own? Try the quick Skin Finder Quiz first.', formTitle: 'Book a consultation',
+    skinTypes: ['Dry', 'Oily', 'Combination', 'Sensitive', 'Normal', 'Acne-prone', 'Not sure'], modes: ['WhatsApp chat', 'Video call', 'Phone call'], times: ['Morning', 'Afternoon', 'Evening'],
+    concernHint: 'What would you like help with? (acne, dark spots, dryness, baby skin...)', button: 'Request consultation' }
+};
+const quizClean = b => {
+  b = b && typeof b === 'object' ? b : {}; const d = QUIZ_DEFAULT, t = (v, n, f) => plainTxt(v, n).trim() || f;
+  const qs = (Array.isArray(b.questions) ? b.questions : []).slice(0, 30).map(q => { q = q || {}; return { q: plainTxt(q.q, 200).trim(), answers: (Array.isArray(q.answers) ? q.answers : []).slice(0, 12).map(a => { a = a || {}; return { label: plainTxt(a.label, 150).trim(), tags: plainTxt(a.tags, 400).replace(/\s+/g, ' ').trim() }; }).filter(a => a.label) }; }).filter(q => q.q);
+  if (!qs.length) throw new HttpError(400, 'The quiz needs at least one question.');
+  for (const q of qs) if (q.answers.length < 2) throw new HttpError(400, `The question "${q.q}" needs at least 2 answers.`);
+  const list = (v, f) => { const a = (Array.isArray(v) ? v : String(v || '').split(/\r?\n/)).map(x => plainShort(x, 60).trim()).filter(Boolean).slice(0, 20); return a.length ? a : f; };
+  const c = b.consult && typeof b.consult === 'object' ? b.consult : {}, dc = d.consult;
+  return { title: t(b.title, 100, d.title), intro: t(b.intro, 300, d.intro), questions: qs, resultTitle: t(b.resultTitle, 100, d.resultTitle), resultNote: t(b.resultNote, 300, d.resultNote), maxMatches: Math.min(6, Math.max(1, Math.round(+b.maxMatches) || d.maxMatches)),
+    consult: { heading: t(c.heading, 80, dc.heading), accent: t(c.accent, 80, dc.accent), intro: t(c.intro, 400, dc.intro), formTitle: t(c.formTitle, 80, dc.formTitle), skinTypes: list(c.skinTypes, dc.skinTypes), modes: list(c.modes, dc.modes), times: list(c.times, dc.times), concernHint: t(c.concernHint, 160, dc.concernHint), button: t(c.button, 60, dc.button) } };
+};
+const quizRow = () => { try { return (db.prepare("SELECT v FROM settings WHERE k='quiz'").get() || {}).v || ''; } catch { return ''; } };
+const quizGet = () => { try { const v = quizRow(); if (v) return quizClean(JSON.parse(v)); } catch {} return quizClean(QUIZ_DEFAULT); };
+route('GET', '/api/quiz', () => ({ quiz: quizGet() }));
+route('GET', '/api/admin/quiz', { auth: 'admin' }, () => ({ quiz: quizGet(), defaults: quizClean(QUIZ_DEFAULT), custom: !!quizRow() }));
+route('PUT', '/api/admin/quiz', { auth: 'admin', big: true }, ({ body }) => {
+  const q = quizClean(body && body.quiz);
+  db.prepare("INSERT INTO settings VALUES('quiz',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(JSON.stringify(q));
+  try { SEOQ.ping(); } catch {}
+  return { ok: true, quiz: q };
+});
 
 /* accounts */
 const pvOf = u => sha(u.pw).slice(0, 10);   // changes whenever the password changes, which signs every older login out
@@ -503,6 +815,7 @@ route('POST', '/api/orders', { auth: 'optional', limit: ['order', 10] }, async (
     if (gp.discount) { GLOW.attach(info.lastInsertRowid, gp); db.prepare('UPDATE orders SET glow_disc=? WHERE id=?').run(gp.discount, info.lastInsertRowid); }
     return db.prepare('SELECT * FROM orders WHERE id=?').get(info.lastInsertRowid);
   });
+  try { anOrder(body, total); } catch {}
   const out = { ref, glowPoints: GLOW.estimate(lines), id: oid(o), total, discount: rp.discount + gp.discount, credit: rp.credit, shipping, method, state, zone, eta: physical ? etaText(s, zone) : '' };
   if (!PM[method].manual) out.authorization_url = authUrl;
   else if (method === 'transfer') { const accs = accountsOf(s); out.bank = { ...accs[0], narration: ref }; out.accounts = accs; }
@@ -572,7 +885,7 @@ route('GET', '/api/admin/backup/db', { auth: 'admin', limit: ['bkdb', 5] }, () =
   finally { try { fs.unlinkSync(f); } catch {} }
 });
 route('PUT', '/api/admin/products', { auth: 'admin', big: true }, ({ body }) => {
-  const list = body.products; if (!Array.isArray(list) || list.length > 500) throw new HttpError(400, 'Invalid product list');
+  const list = body.products; if (!Array.isArray(list) || list.length > 20000) throw new HttpError(400, 'Invalid product list');
   if (+body.rev !== getRev('products_rev')) throw new HttpError(409, 'The catalogue was changed somewhere else (another tab or device). Reload this page, then repeat your change.');
   if (!list.length && db.prepare('SELECT 1 FROM products').get() && !body.allowEmpty) throw new HttpError(400, 'Refusing to delete every product. Reload the page and try again.');
   const seen = new Set(); for (const p of list) { if (!p || typeof p.id !== 'string' || !p.id || p.id.length > 64 || !/^[\w.-]+$/.test(p.id) || seen.has(p.id) || typeof p.name !== 'string' || !(+p.price >= 0)) throw new HttpError(400, 'Each product needs a unique id, a name and a valid price.'); seen.add(p.id); p.price = Math.round(+p.price); delete p.stock;
@@ -1573,7 +1886,12 @@ function readBody(req, max) {
     req.on('end', () => fin(ok, Buffer.concat(c))); req.on('error', e => fin(no, e));
   });
 }
-const send = (res, code, data, type = 'application/json; charset=utf-8', extra = {}) => { res.writeHead(code, { 'Content-Type': type, 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), interest-cohort=()', ...(String(type).startsWith('text/html') ? { 'Content-Security-Policy': "base-uri 'self'; object-src 'none'; frame-ancestors 'none'" } : {}), ...(SITE.startsWith('https') ? { 'Strict-Transport-Security': 'max-age=15552000' } : {}), ...extra }); res.end(data); };
+/* gzip / brotli for text answers (pages, JSON, XML): 800 KB of page becomes about 100 KB, a big difference on mobile data. Compressed copies are cached. */
+const ZL = require('zlib'), ZCACHE = new Map();
+const zipBody = (data, enc) => { const buf = Buffer.isBuffer(data) ? data : Buffer.from(String(data)); if (buf.length < 1024) return null; const key = enc + crypto.createHash('sha1').update(buf).digest('base64'); const hit = ZCACHE.get(key); if (hit) return hit; const out = enc === 'br' ? ZL.brotliCompressSync(buf, { params: { [ZL.constants.BROTLI_PARAM_QUALITY]: 4 } }) : ZL.gzipSync(buf, { level: 6 }); ZCACHE.set(key, out); if (ZCACHE.size > 60) ZCACHE.delete(ZCACHE.keys().next().value); return out; };
+const send = (res, code, data, type = 'application/json; charset=utf-8', extra = {}) => { const h = { 'Content-Type': type, 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), interest-cohort=()', ...(String(type).startsWith('text/html') ? { 'Content-Security-Policy': "base-uri 'self'; object-src 'none'; frame-ancestors 'none'" } : {}), ...(SITE.startsWith('https') ? { 'Strict-Transport-Security': 'max-age=15552000' } : {}), ...extra };
+  try { const ae = String((res.req && res.req.headers['accept-encoding']) || ''); if (/^(text\/|application\/(json|xml|javascript))/.test(String(type)) && !h['Content-Encoding'] && (typeof data === 'string' || Buffer.isBuffer(data)) && data.length >= 1024 && /\b(br|gzip)\b/.test(ae)) { const enc = /\bbr\b/.test(ae) ? 'br' : 'gzip', z = zipBody(data, enc); if (z) { h['Content-Encoding'] = enc; h.Vary = 'Accept-Encoding'; data = z; } } } catch (e) {}
+  res.writeHead(code, h); res.end(data); };
 
 /* serves uploaded files with HTTP Range support, which videos need to start quickly, seek and play on iPhone/Safari */
 function serveUpload(req, res, name) {
@@ -1613,9 +1931,47 @@ const SEO = (() => {
   const trim = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).replace(/\s\S*$/, '') + '…' : s; };
   const abs = u => !u ? '' : /^https?:/i.test(u) ? u : /^data:/.test(u) ? '' : SITE + (u[0] === '/' ? '' : '/') + u;
   const jsn = o => JSON.stringify(o).replace(/</g, '\\u003c');
-  const prods = () => { try { return pricedAll().filter(p => p && p.id && !p.hidden && !p.draft); } catch { return []; } };
+  /* one address per product: /product/<name-as-words>. The same name twice gets the id added to the second one, so addresses never clash. */
+  const SL = { by: new Map(), id: new Map() };
+  const mny = n => '₦' + Math.round(+n || 0).toLocaleString('en-NG');
+  const aOrAn = w => /^[aeiou]/i.test(String(w || '')) ? 'an ' : 'a ';
+  /* answers for AI assistants and voice search: one short factual summary + questions people really ask, built only from the product's own data */
+  const quickOf = (x, price, out, cat) => `${x.name} is ${cat ? aOrAn(cat) + cat : 'a product'} sold by Skinsentials22 in Nigeria for ${mny(price)}. ${out ? 'It is currently out of stock.' : 'It is in stock and delivered across Nigeria.'}${trim(x.description, 140) ? ' ' + trim(x.description, 140) : ''}`;
+  const faqOf = (x, price, out, cat) => {
+    const nm = x.name, d = trim(x.description, 220), a = [];
+    a.push([`What is ${nm}?`, d || `${nm} is ${cat ? aOrAn(cat) + cat : 'a product'} sold by Skinsentials22 in Nigeria.`]);
+    a.push([`How much does ${nm} cost in Nigeria?`, `${nm} costs ${mny(price)} at Skinsentials22${+x.was > price ? `, reduced from ${mny(x.was)}` : ''}. Prices are in Nigerian naira and the delivery fee is calculated at checkout.`]);
+    a.push([`Is ${nm} in stock?`, out ? `${nm} is currently out of stock. Message us to ask when it will be back.` : `Yes, ${nm} is currently available to order at Skinsentials22${typeof x.stock === 'number' && x.stock > 0 && x.stock <= 5 ? ` (only ${x.stock} left)` : ''}.`]);
+    if (x.ingredients) a.push([`What are the ingredients in ${nm}?`, trim(x.ingredients, 400)]);
+    a.push([`How can I buy ${nm} in Nigeria?`, `Add ${nm} to your cart on this page and check out. We deliver across Nigeria and you can pick from the payment options shown at checkout.`]);
+    return a;
+  };
+  const llmsTxt = full => {
+    const sa = seoaiGet(), g = getGeneral(), list = prods(), name = g.store_name || 'Skinsentials22', au = autoHome(), L = [];
+    const dc = new Map(); for (const p of list) { const d = p.deptLabel || ({ skincare: 'Skincare', kbeauty: 'K-Beauty', bath: 'Bath & Body', baby: 'Baby Care', fragrance: 'Fragrance', oral: 'Oral Care' })[p.dept || 'skincare'] || 'Skincare'; dc.set(d, (dc.get(d) || 0) + 1); }
+    L.push(`# ${name}`, '', `> ${trim(sa.entity.description || au.desc, 400)}`, '');
+    L.push('## About', `- Website: ${SITE}/`, '- Country served: Nigeria. Prices are in Nigerian naira (NGN).', sa.entity.placename ? `- Based in: ${sa.entity.placename}, Nigeria` : undefined);
+    if (g.support_email) L.push(`- Email: ${g.support_email}`); if (g.support_phone) L.push(`- Phone: ${g.support_phone}`);
+    if (sa.entity.sameAs.length) L.push(`- Also on: ${sa.entity.sameAs.join(', ')}`);
+    L.push('', '## Key pages', `- [Shop](${SITE}/shop): every product with prices in naira`, `- [Skin Finder Quiz](${SITE}/skin-quiz): answer a few questions and get product matches`, `- [Skin consultation](${SITE}/skin-consultation): talk to the skincare team`, `- [Ingredients](${SITE}/ingredients): shop by ingredient`, `- [Brands](${SITE}/brands): brands we stock`, `- [Journal](${SITE}/journal): skincare advice`, `- [Sitemap](${SITE}/sitemap.xml)`);
+    if (dc.size) { L.push('', '## Departments'); [...dc.entries()].sort((a, b) => b[1] - a[1]).forEach(([n, c]) => L.push(`- ${n}: ${c} product${c === 1 ? '' : 's'}`)); }
+    const pol = sa.policies; if (pol.delivery || pol.payment || pol.returns) { L.push('', '## Store policies'); if (pol.delivery) L.push(`- Delivery: ${pol.delivery}`); if (pol.payment) L.push(`- Payment: ${pol.payment}`); if (pol.returns) L.push(`- Returns: ${pol.returns}`); }
+    if (sa.faqs.length) { L.push('', '## Frequently asked questions'); sa.faqs.forEach(f => L.push(`- Q: ${f.q}`, `  A: ${f.a}`)); }
+    const cap = full ? 3000 : 100; L.push('', full ? '## All products' : '## Products (first 100: see llms-full.txt for everything)');
+    list.slice(0, cap).forEach(p => { const out = typeof p.stock === 'number' && p.stock <= 0, cat = p.categoryLabel || p.category || ''; L.push(`- [${p.name}](${pUrl(p)}): ${mny(skPriceOf(p))}, ${out ? 'out of stock' : 'in stock'}${cat ? '. ' + cat : ''}${p.brand ? '. Brand: ' + p.brand : ''}${full ? (trim(p.description, 300) ? '. ' + trim(p.description, 300) : '') + (p.ingredients ? '. Ingredients: ' + trim(p.ingredients, 250) : '') : ''}`); });
+    if (list.length > cap) L.push(`- ...and ${list.length - cap} more in the sitemap: ${SITE}/sitemap.xml`);
+    try { const ps = posts(); if (ps.length) { L.push('', '## Journal'); ps.slice(0, 50).forEach(p => L.push(`- [${p.title}](${postUrl(p)})`)); } } catch {}
+    if (!full) L.push('', '## Optional', `- [Full catalogue with descriptions and ingredients](${SITE}/llms-full.txt)`);
+    return L.filter(x => x !== undefined).join('\n') + '\n';
+  };
+  const skPriceOf = p => +p.price || 0;
+  const quizHtml = () => { try { return '<ol>' + quizGet().questions.map(x => `<li>${e(x.q)}<ul>${x.answers.map(a => `<li>${e(a.label)}</li>`).join('')}</ul></li>`).join('') + '</ol>'; } catch { return ''; } };
+  const prods = () => { try {
+    const l = pricedAll().filter(p => p && p.id && !p.hidden && !p.draft); SL.by = new Map(); SL.id = new Map();
+    for (const p of l) { let s = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(String(p.slug || '')) && String(p.slug).length <= 120 ? String(p.slug) : slug(p.name); if (SL.by.has(s)) s = (s + '-' + slug(p.id)).slice(0, 140); const b = s; let n = 2; while (SL.by.has(s)) s = b + '-' + n++; SL.by.set(s, p); SL.id.set(String(p.id), s); }
+    return l; } catch { return []; } };
   const posts = () => { try { return ((contentRaw() || {}).posts || []).filter(p => p && p.pub && p.id); } catch { return []; } };
-  const pUrl = p => `${SITE}/p/${encodeURIComponent(p.id)}/${slug(p.name)}`, bUrl = p => `${SITE}/blog/${encodeURIComponent(p.id)}/${slug(p.title)}`;
+  const pUrl = p => `${SITE}/product/${SL.id.get(String(p.id)) || slug(p.name)}`, bUrl = p => `${SITE}/blog/${encodeURIComponent(p.id)}/${slug(p.title)}`;
   const day = () => new Date().toISOString().slice(0, 10);
   function page(m) {
     const oi = m.image || abs(getGeneral().og_image);   // Admin > General > Share picture
@@ -1623,12 +1979,13 @@ const SEO = (() => {
     for (const re of [/<title>[\s\S]*?<\/title>/, /<meta name="description"[^>]*>/, /<link rel="canonical"[^>]*>/, /<meta property="og:(title|description|url|type|image)"[^>]*>/g, /<meta name="twitter:(title|description|image)"[^>]*>/g]) h = h.replace(re, '');
     const tags = `<title>${e(m.title)}</title><meta name="description" content="${e(m.desc)}"><link rel="canonical" id="sk-canon" href="${e(m.url)}"><meta property="og:title" content="${e(m.title)}"><meta property="og:description" content="${e(m.desc)}"><meta property="og:url" content="${e(m.url)}"><meta property="og:type" content="${m.type || 'website'}">` +
       (oi ? `<meta property="og:image" content="${e(oi)}"><meta name="twitter:image" content="${e(oi)}">` : '') + `<meta name="twitter:title" content="${e(m.title)}"><meta name="twitter:description" content="${e(m.desc)}"><script>window.__SK_SEO__=${jsn(m.boot || { route: 'page' })};</script>`;
-    h = h.replace('</head>', () => tags + '</head>');
+    h = h.replace('</head>', () => tags + (m.head || '') + '</head>');
     if (m.ld) h = h.replace('<script type="application/ld+json" id="sk-ld-page"></script>', () => `<script type="application/ld+json" id="sk-ld-page">${jsn(m.ld)}</script>`);
-    if (m.body) h = h.replace(/(<body[^>]*>)/, (x, b) => b + '<noscript>' + m.body + '</noscript>');
+    if (m.main) h = h.replace(/<noscript><div style="max-width:720px[\s\S]*?<\/noscript>/, '');   /* the generic homepage text would be a second H1 */
+    if (m.main || m.body) h = h.replace(/(<body[^>]*>)/, (x, b) => b + (m.main || '') + (m.body ? '<noscript>' + m.body + '</noscript>' : ''));
     return injectHtml(h);
   }
-  const links = (n = 200) => '<ul>' + prods().slice(0, n).map(p => `<li><a href="/p/${encodeURIComponent(p.id)}/${slug(p.name)}">${e(p.name)}</a> ₦${Math.round(+p.price || 0).toLocaleString('en-NG')}</li>`).join('') + '</ul>';
+  const links = (n = 200) => '<ul>' + prods().slice(0, n).map(p => `<li><a href="${pUrl(p).replace(SITE, '')}">${e(p.name)}</a> ₦${Math.round(+p.price || 0).toLocaleString('en-NG')}</li>`).join('') + '</ul>';
   const plinks = (n = 100) => '<ul>' + posts().slice(0, n).map(x => `<li><a href="/blog/${encodeURIComponent(x.id)}/${slug(x.title)}">${e(x.title)}</a></li>`).join('') + '</ul>';
   /* when each page last REALLY changed, so <lastmod> in the sitemap is honest: Google trusts that and re-reads changed pages sooner */
   const lastmods = () => {
@@ -1650,7 +2007,8 @@ const SEO = (() => {
     if (/^\/[a-f0-9]{32}\.txt$/.test(p) && p.slice(1, 33) === ixKey()) { send(res, 200, p.slice(1, 33), 'text/plain; charset=utf-8'); return true; }   // proves to search engines that this site owns the IndexNow key
     { const gf = getGeneral().gsc_file; if (gf && p === '/' + gf) { send(res, 200, req.method === 'HEAD' ? '' : 'google-site-verification: ' + gf, 'text/html; charset=utf-8', { 'Cache-Control': 'no-cache' }); return true; } }   // Search Console file chosen in Admin > General
     if (p === '/googlee63d671ac0925060.html') { send(res, 200, req.method === 'HEAD' ? '' : 'google-site-verification: googlee63d671ac0925060.html', 'text/html; charset=utf-8', { 'Cache-Control': 'no-cache' }); return true; }   // Google Search Console ownership check: served directly so it works wherever the site is deployed
-    if (p === '/robots.txt') { send(res, 200, `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /uploads/private/\n\nSitemap: ${SITE}/sitemap.xml\n`, 'text/plain; charset=utf-8', { 'Cache-Control': 'public, max-age=3600' }); return true; }
+    if (p === '/robots.txt') { send(res, 200, req.method === 'HEAD' ? '' : robotsTxt(SITE), 'text/plain; charset=utf-8', { 'Cache-Control': 'public, max-age=600' }); return true; }
+    if ((p === '/llms.txt' || p === '/llms-full.txt')) { if (!seoaiGet().llms) return false; send(res, 200, req.method === 'HEAD' ? '' : llmsTxt(p === '/llms-full.txt'), 'text/plain; charset=utf-8', { 'Cache-Control': 'public, max-age=900' }); return true; }
     if (p === '/feed.xml') {   // submit this in Search Console too (Sitemaps): it lists the 50 newest or changed pages, so Google sees a new post fast
       const lm = lastmods(), it = [];
       prods().forEach(x => it.push([pUrl(x), x.name, trim(x.description, 200), lm[pUrl(x)] || new Date().toISOString()]));
@@ -1675,14 +2033,53 @@ const SEO = (() => {
       const u = (l, pr, img, d) => `<url><loc>${e(l)}</loc>${d ? `<lastmod>${d}</lastmod>` : ''}<priority>${pr}</priority>${img ? `<image:image><image:loc>${e(img)}</image:loc></image:image>` : ''}</url>`;
       send(res, 200, '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">' + u(SITE + '/', '1.0', '', top) + Object.keys(PAGES).map(k => u(SITE + k, '0.8', '', k === '/shop' || k === '/journal' ? top : '')).join('') + prods().map(x => u(pUrl(x), '0.9', abs(x.image), lm[pUrl(x)])).join('') + posts().map(x => u(bUrl(x), '0.6', abs(x.cover), lm[bUrl(x)])).join('') + '</urlset>', 'application/xml; charset=utf-8', { 'Cache-Control': 'public, max-age=300' }); return true;
     }
+    /* what a visitor (or Google that does not run scripts) sees first: real HTML, then the shop script takes over and removes it */
+    const money = n => '₦' + Math.round(+n || 0).toLocaleString('en-NG');
+    const shell = inner => `<div id="sk-ssr"><style>#sk-ssr{position:fixed;inset:0;z-index:2147483000;overflow:auto;background:#FAFAFA;color:#0A111E;font:16px/1.6 Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif}#sk-ssr a{color:inherit}#sk-ssr .sk-h{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;justify-content:space-between;padding:18px 5vw;border-bottom:1px solid #e7e5e4;background:#fff}#sk-ssr .sk-logo{font:700 22px Georgia,serif;letter-spacing:.08em;text-decoration:none}#sk-ssr .sk-h nav a{margin-right:18px;text-decoration:none;font-size:14px}#sk-ssr .sk-m{max-width:1100px;margin:0 auto;padding:24px 5vw 48px}#sk-ssr h1{font:700 clamp(26px,4vw,38px)/1.2 Georgia,serif;margin:.2em 0 .4em}#sk-ssr h2{font-size:18px;margin:1.2em 0 .3em}#sk-ssr .sk-bc{font-size:13px;color:#64748b;margin-bottom:12px}#sk-ssr .sk-pd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}#sk-ssr .sk-pimg{background:#fff;border:1px solid #e7e5e4;border-radius:16px;overflow:hidden;aspect-ratio:1/1}#sk-ssr .sk-pimg img{width:100%;height:100%;object-fit:cover;display:block}#sk-ssr .sk-price{font-size:28px;font-weight:700;margin:.2em 0}#sk-ssr .sk-price s{font-size:16px;font-weight:400;color:#94a3b8}#sk-ssr .sk-cat,#sk-ssr .sk-stock{font-size:14px;color:#475569;margin:.2em 0}#sk-ssr .sk-btns{display:flex;flex-wrap:wrap;gap:12px;margin:22px 0}#sk-ssr .sk-btns button{border:0;border-radius:999px;padding:14px 28px;font:600 15px inherit;cursor:pointer;background:#0A111E;color:#fff}#sk-ssr .sk-btns button+button{background:#fff;color:#0A111E;border:1.5px solid #0A111E}#sk-ssr .sk-btns button:disabled{opacity:.45;cursor:not-allowed}#sk-ssr ul.sk-g{list-style:none;margin:20px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:18px}#sk-ssr ul.sk-g li{background:#fff;border:1px solid #e7e5e4;border-radius:14px;padding:10px}#sk-ssr ul.sk-g a{text-decoration:none}#sk-ssr ul.sk-g img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:10px;background:#f1f5f9}#sk-ssr ul.sk-g h2{font-size:14px;font-weight:600;margin:.5em 0 .2em}#sk-ssr ul.sk-g p{margin:0;font-weight:700}#sk-ssr .sk-pg{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0}#sk-ssr .sk-pg a,#sk-ssr .sk-pg b{padding:8px 14px;border:1px solid #cbd5e1;border-radius:999px;text-decoration:none;font-size:14px;background:#fff}#sk-ssr .sk-pg b{background:#0A111E;color:#fff;border-color:#0A111E}#sk-ssr .sk-f{padding:24px 5vw;border-top:1px solid #e7e5e4;font-size:13px;color:#64748b;text-align:center}@media(max-width:760px){#sk-ssr .sk-pd{grid-template-columns:1fr}}</style><header class="sk-h"><a class="sk-logo" href="/">SKINSENTIALS22</a><nav><a href="/shop">Shop</a><a href="/journal">Journal</a><a href="/skin-consultation">Skin consultation</a><a href="/brands">Brands</a></nav></header><main class="sk-m">${inner}</main><footer class="sk-f">© ${new Date().getFullYear()} Skinsentials22 · Authentic skincare delivered across Nigeria</footer></div>`;
+    const notFound = () => {
+      const body = page({ title: 'Product not found | Skinsentials22', desc: 'This product is no longer available. Browse the Skinsentials22 shop.', url: SITE + '/shop', boot: { route: 'notfound' }, main: shell('<h1>Product not found</h1><p>This product is no longer available.</p><p><a href="/shop">Browse all products</a></p>') });
+      if (!body) return false; send(res, 404, req.method === 'HEAD' ? '' : body, 'text/html; charset=utf-8', { 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'noindex' }); return true;
+    };
     let m;
-    if ((m = /^\/p\/([^/]+)(?:\/([^/]*))?\/?$/.exec(p))) {
+    if ((m = /^\/product(?:\/([^/]*))?\/?$/.exec(p))) {
+      const all = prods(); let sl = m[1] || ''; try { sl = decodeURIComponent(sl); } catch {}
+      if (!sl) { res.writeHead(301, { Location: '/shop' }); res.end(); return true; }
+      let x = SL.by.get(sl);
+      if (!x && SL.by.has(sl.toLowerCase())) x = SL.by.get(sl.toLowerCase());
+      if (!x) return notFound();
+      const want = '/product/' + SL.id.get(String(x.id)); if (p !== want) { res.writeHead(301, { Location: want }); res.end(); return true; }
+      const url2 = pUrl(x), price = Math.round(+x.price || 0), img = abs(x.image), out = typeof x.stock === 'number' && x.stock <= 0, cat = x.categoryLabel || x.category || '';
+      const d1 = trim(x.description, 300) || `${x.name}${cat ? ' — ' + cat : ''} at Skinsentials22.`;
+      const imgs = [...new Set([x.image].concat(Array.isArray(x.images) ? x.images : [], Array.isArray(x.gallery) ? x.gallery : []).map(abs).filter(Boolean))].slice(0, 8);
+      const ld = { '@context': 'https://schema.org', '@graph': [{ '@type': 'Product', name: x.name, description: d1, sku: String(x.id), category: cat || undefined, image: imgs.length ? imgs : undefined, brand: { '@type': 'Brand', name: x.brand || 'Skinsentials22' }, url: url2, offers: { '@type': 'Offer', url: url2, priceCurrency: 'NGN', price: String(price), itemCondition: 'https://schema.org/NewCondition', availability: out ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock' } }, crumbs([['Home', SITE + '/'], ['Shop', SITE + '/shop'], [x.name, url2]])] };
+      const SA = seoaiGet(), lmv = lastmods()[url2] || '';
+      const faq = SA.productFaq ? faqOf(x, price, out, cat) : [], quick = SA.productFaq ? quickOf(x, price, out, cat) : '';
+      const rel = SA.productFaq ? all.filter(q => String(q.id) !== String(x.id) && q.category && q.category === x.category && !(typeof q.stock === 'number' && q.stock <= 0)).slice(0, 6) : [];
+      if (SA.productFaq) { ld['@graph'].push({ '@type': 'FAQPage', mainEntity: faq.map(f => ({ '@type': 'Question', name: f[0], acceptedAnswer: { '@type': 'Answer', text: f[1] } })) }, { '@type': 'WebPage', '@id': url2 + '#webpage', url: url2, name: x.name, dateModified: lmv || undefined, speakable: { '@type': 'SpeakableSpecification', cssSelector: ['h1', '.sk-quick'] } }); }
+      const aeo = SA.productFaq ? `<section class="sk-faq"><h2>Questions about ${e(x.name)}</h2>${faq.map(f => `<details><summary>${e(f[0])}</summary><p>${e(f[1])}</p></details>`).join('')}</section>${rel.length ? `<section class="sk-rel"><h2>More ${e(cat || 'products')}</h2><ul>${rel.map(q => `<li><a href="${e(pUrl(q).replace(SITE, ''))}">${e(q.name)}</a> · ${mny(q.price)}</li>`).join('')}</ul></section>` : ''}${lmv ? `<p class="sk-upd">Last updated <time datetime="${e(lmv)}">${e(String(lmv).slice(0, 10))}</time></p>` : ''}` : '';
+      const dm = trim(x.description, 150), mdesc = dm ? `${dm} ${money(price)}.` : `Buy ${x.name}${cat ? ' (' + cat + ')' : ''} at Skinsentials22 for ${money(price)}. Delivery across Nigeria.`;
+      const pic = img || (/^data:image\//.test(String(x.image || '')) ? x.image : ''), idj = e(JSON.stringify(String(x.id)));
+      const main = shell(`<nav class="sk-bc"><a href="/">Home</a> / <a href="/shop">Shop</a> / <span>${e(x.name)}</span></nav><article class="sk-pd"><div class="sk-pimg">${pic ? `<img src="${e(pic)}" alt="${e(x.name)}" width="600" height="600" fetchpriority="high">` : ''}</div><div><h1>${e(x.name)}</h1>${cat ? `<p class="sk-cat">Category: ${e(cat)}</p>` : ''}<p class="sk-price">${money(price)}${x.was ? ` <s>${money(x.was)}</s>` : ''}</p><p class="sk-stock">${out ? 'Out of stock' : 'In stock'}</p>${quick ? `<p class="sk-quick" style="font-weight:500">${e(quick)}</p>` : ''}${x.description ? `<p>${e(x.description)}</p>` : ''}${x.ingredients ? `<h2>Ingredients</h2><p>${e(x.ingredients)}</p>` : ''}<div class="sk-btns"><button type="button" onclick="skSsrGo(${idj},0)"${out ? ' disabled' : ''}>Add to Cart</button><button type="button" onclick="skSsrGo(${idj},1)"${out ? ' disabled' : ''}>Buy Now</button></div><p><a href="/shop">← Back to the shop</a></p></div></article><div id="sk-aeo">${aeo}</div>`);
+      const body = page({ title: `${trim(x.name, 70)} — Buy in Nigeria | Skinsentials22`, desc: mdesc, url: url2, type: 'product', image: img, boot: { route: 'product', id: String(x.id) }, ld, main });
+      return body ? html(200, body) : false;
+    }
+    if ((m = /^\/p\/([^/]+)(?:\/[^/]*)?\/?$/.exec(p))) {   // the old address /p/ID/name still works: it moves permanently to the new one
       let id; try { id = decodeURIComponent(m[1]); } catch { return false; }
-      const x = prods().find(q => String(q.id) === id); if (!x) return false;
-      const url2 = pUrl(x); if (m[2] !== slug(x.name)) { res.writeHead(301, { Location: url2.replace(SITE, '') }); res.end(); return true; }
-      const price = Math.round(+x.price || 0), img = abs(x.image), out = typeof x.stock === 'number' && x.stock <= 0;
-      const ld = { '@context': 'https://schema.org', '@graph': [{ '@type': 'Product', name: x.name, description: trim(x.description, 300), sku: String(x.id), category: x.category, image: img ? [img] : undefined, brand: { '@type': 'Brand', name: x.brand || 'Skinsentials22' }, url: url2, offers: { '@type': 'Offer', url: url2, priceCurrency: 'NGN', price: String(price), itemCondition: 'https://schema.org/NewCondition', availability: out ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock' } }, crumbs([['Home', SITE + '/'], ['Shop', SITE + '/shop'], [x.name, url2]])] };
-      const body = page({ title: `${x.name} — Buy in Nigeria | Skinsentials22`, desc: `${trim(x.description, 150)} ₦${price.toLocaleString('en-NG')}.`, url: url2, type: 'product', image: img, boot: { route: 'product', id: String(x.id) }, ld, body: `<article><h1>${e(x.name)}</h1><p>${e(x.description)}</p><p>₦${price.toLocaleString('en-NG')}</p><p>${e(x.ingredients || '')}</p><a href="/shop">Shop all skincare</a></article>` });
+      prods(); const x = prods().find(q => String(q.id) === id); if (!x) return notFound();
+      res.writeHead(301, { Location: '/product/' + SL.id.get(String(x.id)) }); res.end(); return true;
+    }
+    if (p === '/shop' || p === '/shop/') {   // the whole catalogue as real HTML, 100 per page: /shop, /shop?page=2 ...
+      if (p === '/shop/') { res.writeHead(301, { Location: '/shop' + url.search }); res.end(); return true; }
+      const list = prods(), PER = 100, pages = Math.max(1, Math.ceil(list.length / PER)); let pg = parseInt(url.searchParams.get('page'), 10) || 1; pg = Math.min(Math.max(pg, 1), pages);
+      const part = list.slice((pg - 1) * PER, pg * PER), at = n => n > 1 ? `/shop?page=${n}` : '/shop', [t0, d0] = PAGES['/shop'];
+      const title = pg > 1 ? t0.replace(' | ', ` — Page ${pg} | `) : t0, desc = pg > 1 ? `${d0} Page ${pg} of ${pages}.` : d0;
+      const ld = { '@context': 'https://schema.org', '@graph': [crumbs([['Home', SITE + '/'], ['Shop', SITE + '/shop']]), { '@type': 'ItemList', itemListElement: part.map((x, i) => ({ '@type': 'ListItem', position: (pg - 1) * PER + i + 1, url: pUrl(x), name: x.name })) }] };
+      const cards = part.map(x => { const im = abs(x.image); return `<li><a href="${e(pUrl(x).replace(SITE, ''))}">${im ? `<img src="${e(im)}" alt="${e(x.name)}" width="300" height="300" loading="lazy">` : ''}<h2>${e(x.name)}</h2></a><p>${money(x.price)}</p></li>`; }).join('');
+      const nums = []; for (let n = 1; n <= pages; n++) if (n === 1 || n === pages || Math.abs(n - pg) <= 2) nums.push(n);
+      const pager = pages > 1 ? '<nav class="sk-pg" aria-label="Pages">' + nums.map((n, i) => (i && n - nums[i - 1] > 1 ? '<span>…</span>' : '') + (n === pg ? `<b>${n}</b>` : `<a href="${at(n)}">${n}</a>`)).join('') + '</nav>' : '';
+      const head = (pg > 1 ? `<link rel="prev" href="${e(SITE + at(pg - 1))}">` : '') + (pg < pages ? `<link rel="next" href="${e(SITE + at(pg + 1))}">` : '');
+      const main = shell(`<nav class="sk-bc"><a href="/">Home</a> / <span>Shop</span></nav><h1>${e(t0.split(' | ')[0])}</h1><p>${e(d0)} ${list.length} product${list.length === 1 ? '' : 's'}${pages > 1 ? ` — page ${pg} of ${pages}` : ''}.</p><ul class="sk-g">${cards}</ul>${pager}`);
+      const body = page({ title, desc, url: SITE + at(pg), boot: { route: 'page' }, ld, head, main });
       return body ? html(200, body) : false;
     }
     if ((m = /^\/blog\/([^/]+)(?:\/([^/]*))?\/?$/.exec(p))) {
@@ -1696,11 +2093,46 @@ const SEO = (() => {
     const key = p.length > 1 ? p.replace(/\/$/, '') : p;
     if (PAGES[key]) {
       const [title, desc] = PAGES[key], ld = key === '/shop' ? { '@context': 'https://schema.org', '@graph': [crumbs([['Home', SITE + '/'], ['Shop', SITE + '/shop']]), { '@type': 'ItemList', itemListElement: prods().slice(0, 50).map((x, i) => ({ '@type': 'ListItem', position: i + 1, url: pUrl(x), name: x.name })) }] } : undefined;
-      const body = page({ title, desc, url: SITE + key, boot: { route: 'page' }, ld, body: `<h1>${e(title.split(' | ')[0])}</h1><p>${e(desc)}</p>${key === '/shop' ? links() : key === '/journal' ? plinks() : ''}<a href="/">Home</a>` });
+      const body = page({ title, desc, url: SITE + key, boot: { route: 'page' }, ld, body: `<h1>${e(title.split(' | ')[0])}</h1><p>${e(desc)}</p>${key === '/shop' ? links() : key === '/journal' ? plinks() : key === '/skin-quiz' ? quizHtml() : ''}<a href="/">Home</a>` });
       return body ? html(200, body) : false;
     }
     return false;
   };
+  handle.health = () => {
+    const sa = seoaiGet(), g = getGeneral(), list = prods(), au = autoHome(), t = g.meta_title || au.title, d = g.meta_desc || au.desc, checks = [];
+    const add = (group, label, status, detail, fix) => checks.push({ group, label, status, detail, fix: fix || '' });
+    const pct = f => list.length ? Math.round(list.filter(f).length / list.length * 100) : 100, an = anStats(30);
+    add('SEO', 'Home page title length', t.length <= 60 ? 'ok' : t.length <= 70 ? 'warn' : 'bad', `${t.length} characters: "${t}"`, 'Keep it under about 60 characters so Google shows all of it. Edit it in Admin > General.');
+    add('SEO', 'Home page description', d.length >= 70 && d.length <= 160 ? 'ok' : 'warn', `${d.length} characters`, 'Aim for 70 to 160 characters.');
+    const pd = pct(p => String(p.description || '').length >= 80); add('SEO', 'Products with a real description (80+ characters)', pd >= 90 ? 'ok' : pd >= 60 ? 'warn' : 'bad', `${pd}% of ${list.length} products`, 'Short or empty descriptions make pages thin and hard to rank or cite.');
+    const pi = pct(p => !!p.image); add('SEO', 'Products with a picture', pi >= 95 ? 'ok' : pi >= 70 ? 'warn' : 'bad', `${pi}% of products`, 'Pictures are needed for rich results and sharing.');
+    const dups = list.length - new Set(list.map(p => slug(p.name))).size; add('SEO', 'Unique product names', dups === 0 ? 'ok' : 'warn', dups ? `${dups} product name${dups === 1 ? ' is' : 's are'} used more than once` : 'All names are unique', 'Different names make better page titles and clearer addresses.');
+    add('SEO', 'Sitemap', 'ok', `${SITE}/sitemap.xml lists every product automatically`);
+    add('SEO', 'Search Console verification', 'ok', g.gsc_meta || g.gsc_file ? 'Verification tag or file from Admin > General is active' : 'The built-in verification file is active');
+    add('AEO', 'Frequently asked questions', sa.faqs.length >= 4 ? 'ok' : sa.faqs.length ? 'warn' : 'bad', `${sa.faqs.length} question${sa.faqs.length === 1 ? '' : 's'} published${sa.homeFaq ? ' on the home page' : ' (hidden)'}`, 'Add the real questions customers ask. Answers should be short, factual and match your policies.');
+    add('AEO', 'Quick answer and questions on every product page', sa.productFaq ? 'ok' : 'warn', sa.productFaq ? 'Each product page opens with a one-paragraph summary and a question list' : 'Switched off', 'Turn it on in Admin > SEO & AI.');
+    add('AEO', 'Skin quiz and consultation pages', 'ok', 'Questions are readable by crawlers');
+    add('GEO', 'AI crawler policy', sa.aiMode === 'none' ? 'warn' : 'ok', sa.aiMode === 'all' ? 'AI assistants and AI search can read and cite your store' : sa.aiMode === 'search' ? 'AI search can cite you; AI model training crawlers are blocked' : 'All AI crawlers are blocked, so assistants cannot cite your store', 'Choose a policy in Admin > SEO & AI.');
+    add('GEO', 'llms.txt summary for AI assistants', sa.llms ? 'ok' : 'warn', sa.llms ? `${SITE}/llms.txt and ${SITE}/llms-full.txt are live` : 'Switched off');
+    add('GEO', 'Business description', sa.entity.description ? 'ok' : 'warn', sa.entity.description ? 'Written' : 'Not written yet. A description built from your products is used instead', 'Say who you are, what you sell and who you serve in 2 or 3 plain sentences.');
+    add('GEO', 'Official profiles linked (Instagram, TikTok...)', sa.entity.sameAs.length ? 'ok' : 'warn', `${sa.entity.sameAs.length} linked`, 'Linking your social profiles helps search and AI systems recognise your brand as one entity.');
+    const aiHits = an.bots.filter(x => x.kind === 'ai-search' || x.kind === 'ai-train').reduce((s, x) => s + x.n, 0), aiVis = (an.sources.find(x => x.name === 'AI assistants') || {}).n || 0;
+    add('GEO', 'AI visits in the last 30 days', aiHits + aiVis > 0 ? 'ok' : 'warn', `${aiHits} AI crawler visits, ${aiVis} visits from AI assistants`, 'Normal for a new site. Keep adding descriptions and FAQs.');
+    add('AIO', 'Large previews allowed in search', 'ok', 'Pages allow long text snippets and large images in Google results and AI Overviews');
+    add('AIO', 'Product structured data', pi >= 70 ? 'ok' : 'warn', 'Name, price in NGN, availability, image and description on every product page');
+    add('AIO', 'Organisation data', 'ok', 'Name, logo, contact and service area are published as structured data');
+    let nPosts = 0; try { nPosts = posts().length; } catch {} add('AIO', 'Helpful articles', nPosts >= 3 ? 'ok' : 'warn', `${nPosts} journal article${nPosts === 1 ? '' : 's'}`, 'Three or more helpful articles show expertise and give AI Overviews more to quote.');
+    const v = an.vitals, lcp = v.lcp.p75, cls = v.cls.p75, inp = v.inp.p75;
+    add('SXO', 'Loading speed (LCP, real visitors)', lcp == null ? 'warn' : lcp <= 2500 ? 'ok' : lcp <= 4000 ? 'warn' : 'bad', lcp == null ? 'No visitor data yet' : `${(lcp / 1000).toFixed(1)} s (good is under 2.5 s)`, 'Use smaller pictures and fewer large videos on the home page.');
+    add('SXO', 'Layout stability (CLS)', cls == null ? 'warn' : cls <= 0.1 ? 'ok' : cls <= 0.25 ? 'warn' : 'bad', cls == null ? 'No visitor data yet' : `${cls.toFixed(2)} (good is under 0.1)`);
+    add('SXO', 'Responsiveness (INP)', inp == null ? 'warn' : inp <= 200 ? 'ok' : inp <= 500 ? 'warn' : 'bad', inp == null ? 'No visitor data yet' : `${Math.round(inp)} ms (good is under 200 ms)`);
+    add('SXO', 'Mobile friendly', 'ok', 'Responsive layout, touch swipe on the header, large tap targets');
+    let heroOk = false; try { heroOk = sHas('hero') && heroGet().slides.some(s => s.on && s.title); } catch {} add('SXO', 'Home page headline', heroOk ? 'ok' : 'warn', heroOk ? 'Your custom header is live' : 'Using the built-in header text', 'Write a clear headline in Admin > Home Header.');
+    add('SXO', 'Related products on product pages', sa.productFaq ? 'ok' : 'warn', sa.productFaq ? 'Each product page links to more products from the same category' : 'Switched off');
+    const sc = Math.round(checks.reduce((s, c) => s + (c.status === 'ok' ? 1 : c.status === 'warn' ? 0.5 : 0), 0) / checks.length * 100);
+    return { score: sc, checks };
+  };
+  handle.slugs = () => { prods(); const o = {}; SL.id.forEach((s, id) => { o[id] = s; }); return o; };
   handle.mods = lastmods; handle.key = ixKey; handle.setting = setting; handle.save = keySet;
   handle.urls = () => { const o = {}, hs = v => crypto.createHash('sha1').update(JSON.stringify(v)).digest('hex').slice(0, 12); prods().forEach(x => { o[pUrl(x)] = hs([x.name, x.price, x.description, x.image, x.stock, x.brand, x.category]); }); posts().forEach(x => { o[bUrl(x)] = hs([x.title, x.body, x.cover]); }); return o; };
   return handle;
@@ -1725,6 +2157,8 @@ const SEO = (() => {
 })();
 
 const server = http.createServer(async (req, res) => {
+  try { seedSync(); } catch (e) { console.error('products.seed.json sync failed:', e.message); }
+  try { anBotHit(req); } catch {}
   const url = new URL(req.url, 'http://x'), ip = (ENV.TRUST_PROXY === '1' && String(req.headers['x-forwarded-for'] || '').split(',').pop().trim()) || req.socket.remoteAddress || '';   // last entry = the one our own proxy added; the first can be forged by the visitor
   const cors = ENV.CORS_ORIGIN ? { 'Access-Control-Allow-Origin': ENV.CORS_ORIGIN, 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS', Vary: 'Origin' } : {};
   if (!url.pathname.startsWith('/api/') && !url.pathname.startsWith('/uploads/') && maintOn()) { const wh = res.writeHead.bind(res); res.writeHead = (c, h) => { if (c === 200 && h && String(h['Content-Type'] || '').startsWith('text/html')) { c = 503; h = { ...h, 'Retry-After': '3600', 'X-Robots-Tag': 'noindex' }; } return wh(c, h); }; }   // maintenance mode: pages answer 503 so Google keeps your listings
