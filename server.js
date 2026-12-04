@@ -1,4 +1,3 @@
-// --- FINAL SEO + SHARE FIX ---
 const _origCreateServer = require('http').createServer;
 require('http').createServer = function(handler) {
   const wrapped = async (req, res) => {
