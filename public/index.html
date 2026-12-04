@@ -1905,7 +1905,7 @@ const _dp = deleteProduct; deleteProduct = function (id) { _dp(id); buildHero();
   async function boot() {
     try { localStorage.removeItem('sk22'); } catch (e) {}
     try { API.cfg = await call('/config'); API.online = true; } catch (e) { markAcct(); cartLoad(); return; }
-    try { const r = await call('/products'); window.SK_REV = r.rev; window.SK_LOADED = true; window.SK_FEATURED = r.featured || null; window.SK_BEST = r.best || null; window.SK_SALES = r.sales || {}; window.SK_PTS = r.pts || {}; window.SK_SLUGS = r.slugs || {}; if (r.products.length) { PRODUCTS.splice(0, PRODUCTS.length, ...r.products); renderCatalog(PRODUCTS); renderHomeFeatured(); buildHero(); } } catch (e) {}
+    try { const r = await call('/products'); window.SK_REV = r.rev; window.SK_LOADED = true; window.SK_FEATURED = r.featured || null; window.SK_BEST = r.best || null; window.SK_SITE = r.site || window.SK_SITE || ''; window.SK_SALES = r.sales || {}; window.SK_PTS = r.pts || {}; window.SK_SLUGS = r.slugs || {}; if (r.products.length) { PRODUCTS.splice(0, PRODUCTS.length, ...r.products); renderCatalog(PRODUCTS); renderHomeFeatured(); buildHero(); } } catch (e) {}
     try { window.SK_BRANDS = (await call('/brands')).brands || {}; } catch (e) { window.SK_BRANDS = window.SK_BRANDS || {}; }
     try { window.skAfterProducts && window.skAfterProducts(); } catch (e) { console.error(e); }
     try { const c = await call('/content'); if (c.has) { applyContent(c); } } catch (e) {}
@@ -2205,7 +2205,7 @@ const _dp = deleteProduct; deleteProduct = function (id) { _dp(id); buildHero();
   async function saveProducts() {
     if (saving) { again = true; return; } saving = true;
     try {
-      do { again = false; const r = await call('/admin/products', {method: 'PUT', body: {products: PRODUCTS, rev: window.SK_REV, allowEmpty: PRODUCTS.length === 0}, admin: true}); window.SK_REV = r.rev; if (r.slugs) window.SK_SLUGS = r.slugs; try { window.skDupes(r.duplicates, true); } catch (e) {} const f = (window.skAfterSave || []).splice(0); f.forEach(fn => { try { fn(); } catch (e) {} }); } while (again);
+      do { again = false; const r = await call('/admin/products', {method: 'PUT', body: {products: PRODUCTS, rev: window.SK_REV, allowEmpty: PRODUCTS.length === 0}, admin: true}); window.SK_REV = r.rev; if (r.slugs) { const oldS = window.SK_SLUGS || {}, nw = Object.keys(r.slugs).filter(k => !(k in oldS)); window.SK_SLUGS = r.slugs; if (nw.length && nw.length <= 3 && window.skLinkToast) window.skLinkToast(nw.map(k => (window.SK_SITE || location.origin) + '/product/' + r.slugs[k])); } try { window.skDupes(r.duplicates, true); } catch (e) {} const f = (window.skAfterSave || []).splice(0); f.forEach(fn => { try { fn(); } catch (e) {} }); } while (again);
     } catch (e) { window.skAfterSave = []; if (e.status === 409) { if (confirm(e.message + '\\n\\nReload now?')) location.reload(); } else showToast('Products not saved to server: ' + e.message); }
     saving = false;
   }
@@ -2458,6 +2458,7 @@ const _dp = deleteProduct; deleteProduct = function (id) { _dp(id); buildHero();
       const p = PRODUCTS[i]; if (!p || r.cells.length < 4) return;
       r.cells[1].innerHTML = `${E(skinLabel(p))} <span class="text-brand-slate">· ${E(window.SK_DEPT_LABEL ? window.SK_DEPT_LABEL(p) : 'Skincare')}</span>`;
       r.cells[3].textContent = (p.videos || []).length || (p.hasVideo ? 'Yes' : 'No');
+      if (!r.querySelector('.sk-plink')) { const u = window.skLink ? window.skLink(p) : ''; r.cells[0].insertAdjacentHTML('beforeend', u ? `<div class="sk-plink text-[11px] mt-1 flex flex-wrap items-center gap-2"><a href="${E(u)}" target="_blank" rel="noopener" class="text-brand-blue underline break-all">${E(u.replace(/^https?:\/\//, ''))}</a><button type="button" data-copylink="${E(u)}" class="border border-brand-stone rounded-full px-2 py-0.5 font-semibold hover:bg-brand-mist">Copy link</button></div>` : `<div class="sk-plink text-[11px] mt-1 text-brand-slate">No public link yet (hidden, or save the product)</div>`); }
     });
   }
   function ensureBrandCard() {
@@ -5087,7 +5088,7 @@ const redraw = () => { try { renderHomeFeatured(); } catch (e) {} };
 async function pull() {   // keeps an open page up to date by itself: new products, new best sellers, stock changes
   if (document.hidden || (typeof adminAuthed !== 'undefined' && adminAuthed)) return;
   try {
-    const r = await api('/products'); window.SK_FEATURED = r.featured || null; window.SK_BEST = r.best || null; window.SK_SALES = r.sales || {}; window.SK_PTS = r.pts || {}; window.SK_SLUGS = r.slugs || window.SK_SLUGS || {};
+    const r = await api('/products'); window.SK_FEATURED = r.featured || null; window.SK_BEST = r.best || null; window.SK_SITE = r.site || window.SK_SITE || ''; window.SK_SALES = r.sales || {}; window.SK_PTS = r.pts || {}; window.SK_SLUGS = r.slugs || window.SK_SLUGS || {};
     if (r.products.length && r.rev !== window.SK_REV) { PRODUCTS.splice(0, PRODUCTS.length, ...r.products); window.SK_REV = r.rev; try { renderCatalog(PRODUCTS); } catch (e) {} }
     redraw();
   } catch (e) {}
@@ -6289,7 +6290,7 @@ if (document.readyState === 'complete') boot(); else window.addEventListener('lo
       <p class="text-[11px] text-brand-slate">${saved ? 'Saved so far in this browser: <b>' + kb(saved) + '</b>. ' : ''}Smaller pictures load faster, which improves Largest Contentful Paint (LCP).</p></div>
     <div class="${cd} space-y-3"><h2 class="font-semibold text-sm text-brand-navy">2. Compress pictures by hand</h2><p class="text-xs text-brand-slate">Choose pictures, see how much smaller they get, then upload them. Uses the size and quality above.</p>
       <input id="io-files" type="file" accept="image/*" multiple class="text-xs"><div id="io-out" class="space-y-2"></div></div>
-    <div class="${cd} space-y-3"><h2 class="font-semibold text-sm text-brand-navy">3. Optimize pictures already on your website</h2><p class="text-xs text-brand-slate">Scans every picture used by products, the home header, blog posts and logos, and replaces heavy ones with a compressed copy everywhere at once. Your old files are kept so old orders still show their pictures.</p>
+    <div class="${cd} space-y-3"><h2 class="font-semibold text-sm text-brand-navy">3. Optimize pictures already on your website</h2><p class="text-xs text-brand-slate">Scans every picture used by products, the home header, blog posts and logos, including pictures that products load from other websites (such as Shopify). Each one is compressed, saved on your own site and swapped everywhere at once. Your old files are kept so old orders still show their pictures.</p>
       <div class="flex flex-wrap gap-2 items-center"><button type="button" class="${btn2}" id="io-scan">Scan pictures</button><button type="button" class="${btn}" id="io-all" disabled>Optimize all large pictures</button><span id="io-msg" class="text-xs text-brand-slate" role="status"></span></div><div id="io-list" class="overflow-auto max-h-96"></div></div>`;
     $('io-auto').onchange = () => window.skImgSave({auto: $('io-auto').checked});
     $('io-max').onchange = () => window.skImgSave({max: +$('io-max').value});
@@ -6311,9 +6312,9 @@ if (document.readyState === 'complete') boot(); else window.addEventListener('lo
   function list() {
     const box = $('io-list'); if (!box) return;
     if (!ITEMS.length) { box.innerHTML = ''; return; }
-    box.innerHTML = `<table class="w-full text-xs text-left"><thead class="bg-brand-mist sticky top-0"><tr><th class="p-2">Picture</th><th class="p-2">Used by</th><th class="p-2">Size</th><th class="p-2">Result</th><th class="p-2"></th></tr></thead><tbody>${ITEMS.map((it, i) => `<tr class="border-t border-brand-stone/60 align-top"><td class="p-2"><img src="${E(it.isData ? it.data : BASE + it.url)}" alt="" width="40" height="40" loading="lazy" decoding="async" style="width:40px;height:40px;object-fit:cover;border-radius:6px"></td><td class="p-2">${it.where.map(E).join('<br>')}</td><td class="p-2 whitespace-nowrap ${it.bytes > 307200 ? 'text-red-600 font-semibold' : ''}">${kb(it.bytes)}${it.isData ? ' <span class="text-[10px]">(inside page)</span>' : ''}</td><td class="p-2" id="io-r${i}">${E(it.res || '')}</td><td class="p-2"><button type="button" class="${btn2}" data-o="${i}" ${busy ? 'disabled' : ''}>Optimize</button></td></tr>`).join('')}</tbody></table>`;
+    box.innerHTML = `<table class="w-full text-xs text-left"><thead class="bg-brand-mist sticky top-0"><tr><th class="p-2">Picture</th><th class="p-2">Used by</th><th class="p-2">Size</th><th class="p-2">Result</th><th class="p-2"></th></tr></thead><tbody>${ITEMS.map((it, i) => `<tr class="border-t border-brand-stone/60 align-top"><td class="p-2"><img src="${E(it.isData ? it.data : it.ext ? it.url : BASE + it.url)}" alt="" width="40" height="40" loading="lazy" decoding="async" style="width:40px;height:40px;object-fit:cover;border-radius:6px"></td><td class="p-2">${it.where.map(E).join('<br>')}</td><td class="p-2 whitespace-nowrap ${it.bytes > 307200 ? 'text-red-600 font-semibold' : ''}">${it.ext ? '<span class="text-[10px]">on another website</span>' : kb(it.bytes)}${it.isData ? ' <span class="text-[10px]">(inside page)</span>' : ''}</td><td class="p-2" id="io-r${i}">${E(it.res || '')}</td><td class="p-2"><button type="button" class="${btn2}" data-o="${i}" ${busy ? 'disabled' : ''}>Optimize</button></td></tr>`).join('')}</tbody></table>`;
     box.querySelectorAll('[data-o]').forEach(b => b.onclick = () => optimizeOne(+b.dataset.o));
-    $('io-all').disabled = busy || !ITEMS.some(x => x.bytes > 150000 && !x.done);
+    $('io-all').disabled = busy || !ITEMS.some(x => (x.bytes > 150000 || x.ext) && !x.done);
   }
   async function scan() {
     $('io-msg').textContent = 'Scanning\u2026';
@@ -6323,15 +6324,17 @@ if (document.readyState === 'complete') boot(); else window.addEventListener('lo
   async function optimizeOne(i) {
     const it = ITEMS[i]; if (!it || it.done) return; const cell = () => $('io-r' + i), set = t => { it.res = t; if (cell()) cell().textContent = t; };
     try {
-      set('Compressing\u2026'); const blob = await (await fetch(it.isData ? it.data : BASE + it.url)).blob(), ext = blob.type === 'image/png' ? 'png' : blob.type === 'image/webp' ? 'webp' : 'jpg';
-      const src = new File([blob], 'image.' + ext, {type: blob.type}), g = await window.skCompress(src);
-      if (g === src) { it.done = true; set('Already small'); return 0; }
+      set(it.ext ? 'Downloading\u2026' : 'Compressing\u2026'); let blob;
+      if (it.ext) { const d = await api('/admin/image-fetch', {method: 'POST', body: {url: it.url}}); blob = await (await fetch('data:' + d.type + ';base64,' + d.data)).blob(); } else blob = await (await fetch(it.isData ? it.data : BASE + it.url)).blob();
+      const ext = blob.type === 'image/png' ? 'png' : blob.type === 'image/webp' ? 'webp' : blob.type === 'image/gif' ? 'gif' : 'jpg';
+      const src = new File([blob], 'image.' + ext, {type: blob.type}); set('Compressing\u2026'); const g = await window.skCompress(src);
+      if (g === src && !it.ext) { it.done = true; set('Already small'); return 0; }
       g.skDone = true; set('Uploading\u2026'); const r = await up(g); await api('/admin/image-replace', {method: 'POST', body: {id: it.id, to: r.url}});
       it.done = true; set('Saved ' + kb(blob.size - g.size) + ' (' + Math.round((1 - g.size / blob.size) * 100) + '%)'); return blob.size - g.size;
     } catch (e) { set('Failed: ' + e.message); return 0; }
   }
   async function optimizeAll() {
-    if (busy) return; busy = true; let n = 0, saved = 0; const todo = ITEMS.map((x, i) => i).filter(i => ITEMS[i].bytes > 150000 && !ITEMS[i].done);
+    if (busy) return; busy = true; let n = 0, saved = 0; const todo = ITEMS.map((x, i) => i).filter(i => (ITEMS[i].bytes > 150000 || ITEMS[i].ext) && !ITEMS[i].done);
     for (const i of todo) { $('io-msg').textContent = 'Optimizing ' + (++n) + ' of ' + todo.length + '\u2026'; saved += (await optimizeOne(i)) || 0; await new Promise(r => setTimeout(r, 0)); }
     busy = false; list();
     $('io-msg').innerHTML = 'Done. Saved <b>' + kb(saved) + '</b>. <button type="button" class="' + btn2 + '" id="io-rl">Reload the admin to see the new pictures</button>'; const b = $('io-rl'); if (b) b.onclick = () => location.reload();
@@ -6358,6 +6361,11 @@ if (document.readyState === 'complete') boot(); else window.addEventListener('lo
     for (const p of products) { if (map.has(p.image)) p.image = map.get(p.image); if (Array.isArray(p.images)) p.images = p.images.map(u => map.get(u) || u); }
     return {total: urls.length, ok: map.size, fail};
   };
+  /* the full shareable address of a product, e.g. https://skinsentials22.com.ng/product/cosrx-hyaluronic-acid-3-serum-20ml */
+  window.skLink = p => { const s = (window.SK_SLUGS || {})[p && p.id]; return s ? (window.SK_SITE || location.origin).replace(/\/$/, '') + '/product/' + s : ''; };
+  const copy = async t => { try { await navigator.clipboard.writeText(t); return true; } catch (e) { try { const a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return ok; } catch (x) { return false; } } };
+  window.skLinkToast = async urls => { const ok = await copy(urls[0]); toast((ok ? 'Saved. Product link copied: ' : 'Saved. Product link: ') + urls.join('  ')); };
+  document.addEventListener('click', async ev => { const b = ev.target.closest && ev.target.closest('[data-copylink]'); if (!b) return; ev.preventDefault(); toast((await copy(b.dataset.copylink)) ? 'Link copied: ' + b.dataset.copylink : 'Could not copy. Link: ' + b.dataset.copylink); });
   window.skImgOptLoad = render;
   const _ba = window.buildAdmin; if (typeof _ba === 'function') window.buildAdmin = function () { const r = _ba.apply(this, arguments); try { build(); } catch (e) { console.error(e); } return r; };
   const _ra = window.renderAdmin; if (typeof _ra === 'function') window.renderAdmin = function () { try { build(); } catch (e) {} return _ra.apply(this, arguments); };

@@ -440,7 +440,7 @@ route('GET', '/api/products', () => {
   let pts = {}; try { pts = GLOWPTS ? GLOWPTS.all(products, sales) : {}; } catch {}
   let slugs = {}; try { slugs = SEO.slugs(); } catch {}
   let best = null; try { best = FEATURED.order(pricedAll()); } catch {}
-  return { products, rev: getRev('products_rev'), featured: FEATURED.ids(pricedAll()), best, sales, pts, slugs };
+  return { products, rev: getRev('products_rev'), featured: FEATURED.ids(pricedAll()), best, sales, pts, slugs, site: SITE };
 });
 /* admin: one call gives everything the Discounts & Points page needs */
 route('GET', '/api/admin/pricing', { auth: 'admin' }, () => {
@@ -1015,18 +1015,19 @@ route('PUT', '/api/admin/brands', { auth: 'admin' }, ({ body }) => {
 });
 /* ---------- image optimizer: finds every picture the site uses and swaps a heavy one for its compressed copy everywhere at once ----------
    The compressing itself happens in the admin's browser (see Admin > Image Optimizer). The old file is kept on purpose, so old orders still show their pictures. */
-const IMG_RX = /(\/uploads\/[\w.-]+\.(?:jpe?g|png|webp|gif)|data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+\/=]+)/gi;
+const IMG_RX = /(https:\/\/[^\s"'\\<>)]+?\.(?:jpe?g|png|webp|gif)(?:\?[^\s"'\\<>)]*)?|\/uploads\/[\w.-]+\.(?:jpe?g|png|webp|gif)|data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+\/=]+)/gi;
 const imgSha = u => crypto.createHash('sha1').update(u).digest('hex').slice(0, 12);
-const imgBytes = u => { if (u.startsWith('data:')) return Math.floor((u.length - u.indexOf(',') - 1) * 0.75); try { return fs.statSync(path.join(UPLOADS, path.basename(u))).size; } catch { return 0; } };
+const imgBytes = u => { if (/^https:/i.test(u)) return 0; if (u.startsWith('data:')) return Math.floor((u.length - u.indexOf(',') - 1) * 0.75); try { return fs.statSync(path.join(UPLOADS, path.basename(u))).size; } catch { return 0; } };
 function imgScan() {
-  const found = new Map(), add = (u, where) => { let r = found.get(u); if (!r) found.set(u, r = []); if (!r.includes(where) && r.length < 4) r.push(where); };
-  for (const r of db.prepare('SELECT id,data FROM products').all()) { let nm = r.id; try { nm = JSON.parse(r.data).name || r.id; } catch {} for (const m of r.data.match(IMG_RX) || []) add(m, 'Product: ' + nm); }
+  let own = ''; try { own = new URL(SITE).host; } catch {}
+  const found = new Map(), add = (u, where) => { if (/^https:/i.test(u)) { let h = ''; try { h = new URL(u).host; } catch { return; } if (h === own) return; } let r = found.get(u); if (!r) found.set(u, r = []); if (!r.includes(where) && r.length < 4) r.push(where); };
+  for (const r of db.prepare('SELECT id,data FROM products').all()) { let nm = r.id, q = null; try { q = JSON.parse(r.data); nm = q.name || r.id; } catch {} for (const m of r.data.match(IMG_RX) || []) add(m, 'Product: ' + nm); if (q) for (const u of [q.image, ...(Array.isArray(q.images) ? q.images : [])]) if (typeof u === 'string' && /^https:\/\//i.test(u) && u.length < 2000) add(u, 'Product: ' + nm); }
   for (const r of db.prepare('SELECT k,v FROM settings').all()) { if (typeof r.v !== 'string' || !r.v || /^(admin_pw|seed_state|seo_mod|seo_known)$/.test(r.k)) continue; for (const m of r.v.match(IMG_RX) || []) add(m, 'Site: ' + r.k); }
   for (const r of db.prepare('SELECT name,logo FROM brands').all()) for (const m of String(r.logo || '').match(IMG_RX) || []) add(m, 'Brand: ' + r.name);
   return found;
 }
 route('GET', '/api/admin/image-report', { auth: 'admin' }, () => {
-  const items = [...imgScan().entries()].map(([u, where]) => { const d = u.startsWith('data:'); return { id: imgSha(u), isData: d, url: d ? undefined : u, data: d ? u : undefined, bytes: imgBytes(u), where }; }).sort((a, b) => b.bytes - a.bytes);
+  const items = [...imgScan().entries()].map(([u, where]) => { const d = u.startsWith('data:'); return { id: imgSha(u), isData: d, ext: /^https:/i.test(u), url: d ? undefined : u, data: d ? u : undefined, bytes: imgBytes(u), where }; }).sort((a, b) => b.bytes - a.bytes);
   return { items, total: items.reduce((s, x) => s + x.bytes, 0) };
 });
 /* downloads a picture from an https link so the admin's browser can compress it and host it here (bulk upload). Only public https addresses are allowed. */
@@ -2114,7 +2115,7 @@ const SEO = (() => {
       if (!x && SL.by.has(sl.toLowerCase())) x = SL.by.get(sl.toLowerCase());
       if (!x) return notFound();
       const want = '/product/' + SL.id.get(String(x.id)); if (p !== want) { res.writeHead(301, { Location: want }); res.end(); return true; }
-      const url2 = pUrl(x), price = Math.round(+x.price || 0), img = pImg(x), out = typeof x.stock === 'number' && x.stock <= 0, cat = x.categoryLabel || x.category || '';
+      const url2 = pUrl(x), price = Math.round(+x.price || 0), img = pImg(x), out = typeof x.stock === 'number' && x.stock <= 0, cat = (c0 => /^\s*(all|general|other|others|none|n\/a|uncategori[sz]ed|misc|miscellaneous)\s*$/i.test(c0) ? '' : c0)(x.categoryLabel || x.category || '');
       const d1 = trim(x.description, 300) || `${x.name}${cat ? ' — ' + cat : ''} at Skinsentials22.`;
       const imgs = [...new Set([img].concat(Array.isArray(x.images) ? x.images : [], Array.isArray(x.gallery) ? x.gallery : []).map(abs).filter(Boolean))].slice(0, 8);
       const ld = { '@context': 'https://schema.org', '@graph': [{ '@type': 'Product', name: x.name, description: d1, sku: String(x.id), category: cat || undefined, image: imgs.length ? imgs : (abs(getGeneral().og_image) ? [abs(getGeneral().og_image)] : undefined), brand: { '@type': 'Brand', name: x.brand || 'Skinsentials22' }, url: url2, offers: { '@type': 'Offer', url: url2, priceCurrency: 'NGN', price: String(price), itemCondition: 'https://schema.org/NewCondition', availability: out ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock' } }, crumbs([['Home', SITE + '/'], ['Shop', SITE + '/shop'], [x.name, url2]])] };
