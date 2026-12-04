@@ -1,3 +1,39 @@
+// --- SEO FIX AT TOP - NO SEARCH NEEDED ---
+const _origCreateServer = require('http').createServer;
+require('http').createServer = function(handler) {
+  const wrapped = async (req, res) => {
+    try {
+      const urlPath = new URL(req.url, 'http://x').pathname;
+      if (urlPath.startsWith('/product/')) {
+        const slug = decodeURIComponent(urlPath.split('/product/')[1] || '');
+        const fs2 = require('fs');
+        const path2 = require('path');
+        let html = fs2.readFileSync(path2.join(__dirname, 'public', 'index.html'), 'utf8');
+        let products = [];
+        try { products = JSON.parse(fs2.readFileSync(path2.join(__dirname, 'products.seed.json'), 'utf8')); } catch(e) {}
+        if (!Array.isArray(products)) products = products.products || [];
+        const p = products.find(x => x.slug === slug || x.id === slug);
+        if (p) {
+          const title = (p.name || 'Skin Essentials') + ' | Skin Essentials 22';
+          const desc = (p.description || p.name || '').toString().slice(0, 160);
+          const img = p.image || p.images?.[0] || '';
+          const fullImg = img.startsWith('http') ? img : `https://skinessentials22.com.ng${img.startsWith('/') ? img : '/' + img}`;
+          const pageUrl = `https://skinessentials22.com.ng/product/${slug}`;
+          html = html.replace(/<title>.*?<\/title>/, `<title>${title}</title>`)
+            .replace(/<meta property="og:title"[^>]*>/, `<meta property="og:title" content="${title}">`)
+            .replace(/<meta property="og:description"[^>]*>/, `<meta property="og:description" content="${desc}">`)
+            .replace(/<meta property="og:image"[^>]*>/, `<meta property="og:image" content="${fullImg}">`)
+            .replace(/<meta property="og:url"[^>]*>/, `<meta property="og:url" content="${pageUrl}">`);
+          res.writeHead(200, {'Content-Type': 'text/html'});
+          return res.end(html);
+        }
+      }
+    } catch(e) { console.log('SEO fix error', e.message); }
+    return handler(req, res);
+  };
+  return _origCreateServer(wrapped);
+};
+// --- END SEO FIX ---
 'use strict';
 /* SKINSENTIALS22 backend: zero npm dependencies. Requires Node 22.5+ (built-in SQLite). */
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
