@@ -31,6 +31,49 @@
       }
     } catch (e) {}
     </script>
+    <script>
+    /* ===== IMAGE COMPRESSOR (automatic + manual): every picture uploaded in the admin is shrunk and saved as WebP before it is sent ===== */
+    (function () {
+      const KEY = 'sk22img', DEF = {auto: true, max: 1400, q: 80};
+      const cfg = () => { try { return Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { return Object.assign({}, DEF); } };
+      const SKIP = /(gif|svg)/i;
+      async function decode(file) {
+        if (window.createImageBitmap) { try { return await createImageBitmap(file, {imageOrientation: 'from-image'}); } catch (e) {} }
+        return await new Promise((ok, no) => { const u = URL.createObjectURL(file), i = new Image(); i.onload = () => { URL.revokeObjectURL(u); ok(i); }; i.onerror = () => { URL.revokeObjectURL(u); no(new Error('decode')); }; i.src = u; });
+      }
+      async function compress(file, o) {
+        o = Object.assign(cfg(), o || {});
+        if (!file || !(/^image\//.test(file.type || '') || /\.(jpe?g|png|webp|bmp)$/i.test(file.name || ''))) return file;
+        if (SKIP.test(file.type || '') || /\.(gif|svg)$/i.test(file.name || '') || file.skDone) return file;
+        const im = await decode(file), W = im.naturalWidth || im.width, H = im.naturalHeight || im.height;
+        const k = Math.min(1, o.max / Math.max(W, H)), cw = Math.max(1, Math.round(W * k)), ch = Math.max(1, Math.round(H * k));
+        const c = document.createElement('canvas'); c.width = cw; c.height = ch; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, cw, ch); if (im.close) im.close();
+        let blob = await new Promise(r => c.toBlob(r, 'image/webp', o.q / 100));
+        if (!blob || blob.type !== 'image/webp') { x.globalCompositeOperation = 'destination-over'; x.fillStyle = '#fff'; x.fillRect(0, 0, cw, ch); blob = await new Promise(r => c.toBlob(r, 'image/jpeg', o.q / 100)); }
+        if (!blob) return file;
+        if (blob.size >= file.size * 0.95 && k === 1) return file;   // already small enough: never make a picture bigger
+        if (blob.size >= file.size) return file;
+        const out = new File([blob], (file.name || 'image').replace(/\.[^.]+$/, '') + (blob.type === 'image/webp' ? '.webp' : '.jpg'), {type: blob.type});
+        out.skDone = true; out.skBefore = file.size; return out;
+      }
+      window.skCompress = compress; window.skImgCfg = cfg;
+      window.skImgSave = o => { try { localStorage.setItem(KEY, JSON.stringify(Object.assign(cfg(), o))); } catch (e) {} };
+      window.skPrepImage = file => { if (!cfg().auto) return Promise.resolve(file); return compress(file).then(f => { if (f !== file) { try { localStorage.setItem('sk22imgsaved', String((+localStorage.getItem('sk22imgsaved') || 0) + Math.max(0, file.size - f.size))); } catch (e) {} } return f; }).catch(() => file); };
+      /* every admin picture upload goes through here, whichever page of the admin it comes from */
+      const rf = window.fetch;
+      window.fetch = function (u, o) {
+        try {
+          if (o && o.method === 'POST' && typeof u === 'string' && u.indexOf('/api/admin/upload?') > -1 && o.body instanceof Blob && !o.body.skDone) {
+            const m = /[?&]name=([^&]*)/.exec(u), src = o.body.name ? o.body : new File([o.body], decodeURIComponent(m ? m[1] : 'image.jpg'), {type: o.body.type});
+            return window.skPrepImage(src).then(f => { if (f !== src) { u = u.replace(/([?&]name=)[^&]*/, '$1' + encodeURIComponent(f.name)); o = Object.assign({}, o, {body: f}); } return rf.call(window, u, o); }, () => rf.call(window, u, o));
+          }
+        } catch (e) {}
+        return rf.apply(window, arguments);
+      };
+      /* typing in the shop search no longer redraws the whole catalogue on every key press (better INP) */
+      window.skDeb = (function () { let t; return function () { clearTimeout(t); t = setTimeout(function () { try { window.applyCatalogFilters(); } catch (e) {} }, 160); }; })();
+    })();
+    </script>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Cormorant Garamond & Inter -->
@@ -395,7 +438,7 @@
                     <!-- Search Input -->
                     <div class="relative flex-1 max-w-md">
                         <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
-                        <input type="text" id="catalog-search" oninput="applyCatalogFilters()" placeholder="Search by name, ingredient, or skin type..." class="w-full pl-10 pr-4 py-2.5 rounded-full border border-brand-stone bg-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue/30">
+                        <input type="text" id="catalog-search" oninput="skDeb()" placeholder="Search by name, ingredient, or skin type..." class="w-full pl-10 pr-4 py-2.5 rounded-full border border-brand-stone bg-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue/30">
                     </div>
 
                     <!-- Sort & Filter Controls -->
@@ -470,7 +513,7 @@
                     <!-- Product Media Gallery -->
                     <div class="lg:col-span-7 space-y-4">
                         <div class="rounded-2xl overflow-hidden bg-brand-ivory border border-brand-stone aspect-square relative">
-                            <img id="pdp-main-image" src="" alt="Product Detail" class="w-full h-full object-cover">
+                            <img id="pdp-main-image" src="" alt="Product Detail" decoding="async" fetchpriority="high" class="w-full h-full object-cover">
                             <span id="pdp-video-badge" class="hidden absolute top-4 left-4 bg-brand-navy text-white text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1.5">
                                 <i class="fa-solid fa-circle-play text-brand-blue"></i> Video Demo Available
                             </span>
@@ -956,7 +999,7 @@
                 card.innerHTML = `
                     <div>
                         <div class="relative h-64 overflow-hidden bg-brand-ivory cursor-pointer" onclick="openPdp('${product.id}')">
-                            <img src="${esc(product.image)}" alt="${esc(product.name)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                            <img src="${esc(product.image)}" alt="${esc(product.name)}" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
                             ${product.hasVideo ? `<span class="absolute top-3 left-3 bg-brand-navy/90 backdrop-blur-md text-white text-[10px] font-bold px-2.5 py-1 rounded-full"><i class="fa-solid fa-circle-play text-brand-blue mr-1"></i>Video</span>` : ''}
                         </div>
                         <div class="p-5 space-y-2">
@@ -985,7 +1028,7 @@
                 card.onclick = () => openPdp(product.id);
                 card.innerHTML = `
                     <div class="h-48 rounded-xl overflow-hidden mb-4 bg-brand-ivory">
-                        <img src="${esc(product.image)}" alt="${esc(product.name)}" loading="lazy" class="w-full h-full object-cover">
+                        <img src="${esc(product.image)}" alt="${esc(product.name)}" loading="lazy" decoding="async" class="w-full h-full object-cover">
                     </div>
                     <span class="text-[10px] font-bold text-brand-blue uppercase">${esc(product.tag || '')}</span>
                     <h4 class="font-serif text-base font-bold text-brand-navy mt-0.5">${esc(product.name)}</h4>
@@ -1635,7 +1678,7 @@ const _dp = deleteProduct; deleteProduct = function (id) { _dp(id); buildHero();
     const heart = typeof heartBtn === 'function' ? heartBtn(p.id) : '';
     return `<div class="bg-white border border-brand-stone rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 flex flex-col justify-between group">
       <div><div class="relative h-64 overflow-hidden bg-brand-ivory cursor-pointer" onclick="openPdp('${p.id}')">
-        <img src="${E(p.image)}" alt="${E(p.name)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">${heart}
+        <img src="${E(p.image)}" alt="${E(p.name)}" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">${heart}
         ${p.hasVideo ? '<span class="absolute top-3 left-3 bg-brand-navy/90 text-white text-[10px] font-bold px-2.5 py-1 rounded-full"><i class="fa-solid fa-circle-play text-brand-blue mr-1"></i>Video</span>' : ''}</div>
         <div class="p-5 space-y-2"><span class="inline-flex items-center gap-1.5 text-[10px] uppercase font-bold text-brand-blue tracking-wider">${logoImg(brandOf(p), 'h-5 w-5')}${E(brandOf(p))}</span>
           <h3 class="font-serif text-lg font-bold text-brand-navy cursor-pointer hover:text-brand-blue transition-colors" onclick="openPdp('${p.id}')">${E(p.name)}</h3>
@@ -2244,7 +2287,7 @@ const _dp = deleteProduct; deleteProduct = function (id) { _dp(id); buildHero();
   }
   /* streams the raw file to the server (no size limit set by the site; shows progress) */
   function upload(file, onProgress) {
-    return new Promise((ok, no) => {
+    return (window.skPrepImage ? window.skPrepImage(file) : Promise.resolve(file)).then(file => new Promise((ok, no) => {
       if (!admTok()) { no(new Error('Sign in to the admin dashboard first.')); return; }
       const x = new XMLHttpRequest();
       x.open('POST', BASE + '/api/admin/upload?name=' + encodeURIComponent(file.name));
@@ -2253,7 +2296,7 @@ const _dp = deleteProduct; deleteProduct = function (id) { _dp(id); buildHero();
       x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch (e) {} x.status >= 200 && x.status < 300 && j.url ? ok(j) : no(new Error(j.error || 'Upload failed (' + x.status + ')')); };
       x.onerror = () => no(new Error('Upload failed. Check your connection and try again.'));
       x.send(file);
-    });
+    }));
   }
   /* product images are now saved as files on the server instead of being packed into the product list */
   const _ri = window.readImg;
@@ -4997,12 +5040,13 @@ async function doImport() {
   const good = PARSED.rows.filter(r => r.product); if (!good.length) return;
   busy = true; $('bu-go').disabled = true; const msg = $('bu-msg'); msg.textContent = 'Saving\u2026';
   try {
+    let li = null; if (window.skLocalizeImages) { try { li = await window.skLocalizeImages(good.map(r => r.product), t => { msg.textContent = t; }); } catch (e) { li = null; } msg.textContent = 'Saving\u2026'; }
     const list = prods().map(p => ({ ...p })), at = new Map(list.map((p, i) => [p.id, i]));
     for (const r of good) { if (at.has(r.product.id)) list[at.get(r.product.id)] = r.product; else { at.set(r.product.id, list.length); list.push(r.product); } }
     const res = await api('/admin/products', { method: 'PUT', admin: true, body: { products: list, rev: window.SK_REV } }); window.SK_REV = res.rev;
     let bad = 0; for (const r of good) if (r.stock !== null) { try { await api('/admin/stock', { method: 'PUT', admin: true, body: { id: r.product.id, qty: r.stock } }); } catch (e) { bad++; } }
-    msg.textContent = 'Done: ' + good.length + ' product' + (good.length === 1 ? '' : 's') + ' saved' + (bad ? ', but ' + bad + ' stock number' + (bad === 1 ? '' : 's') + ' could not be saved (set them on the product)' : '') + '. Reloading\u2026';
-    toast('Products imported'); setTimeout(() => location.reload(), bad ? 3500 : 1400);
+    msg.textContent = 'Done: ' + good.length + ' product' + (good.length === 1 ? '' : 's') + ' saved' + (bad ? ', but ' + bad + ' stock number' + (bad === 1 ? '' : 's') + ' could not be saved (set them on the product)' : '') + (li && li.fail ? '. ' + li.fail + ' picture link' + (li.fail === 1 ? '' : 's') + ' could not be downloaded and ' + (li.fail === 1 ? 'was' : 'were') + ' kept as a link' : '') + (li && li.ok ? '. ' + li.ok + ' picture' + (li.ok === 1 ? '' : 's') + ' compressed' : '') + '. Reloading\u2026';
+    toast('Products imported'); setTimeout(() => location.reload(), bad || (li && li.fail) ? 4500 : 1800);
   } catch (e) { busy = false; $('bu-go').disabled = false; msg.className = 'text-xs text-red-600'; msg.setAttribute('role', 'alert'); msg.textContent = e.status === 409 ? e.message + ' Reload the page, then upload again.' : e.message; toast(e.message); }
 }
 function boot() {
@@ -6219,6 +6263,104 @@ if (document.readyState === 'complete') boot(); else window.addEventListener('lo
   window.skVisLoad = () => visLoad(false); window.skHhLoad = hhLoad; window.skSeoLoad = seoLoad;
   const _ba = window.buildAdmin;
   if (typeof _ba === 'function') window.buildAdmin = function () { const r = _ba.apply(this, arguments); try { build(); } catch (e) { console.error(e); } return r; };
+  try { build(); } catch (e) { console.error(e); }
+})();
+</script>
+<script>
+/* ---------- Admin > Image Optimizer: automatic + manual compression, and a clean-up of pictures already on the site ---------- */
+(function () {
+  const $ = id => document.getElementById(id), E = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  const kb = n => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+  const toast = m => { try { showToast(m); } catch (e) { alert(m); } };
+  const BASE = window.SK_API_BASE || '', cd = 'bg-white border border-brand-stone rounded-xl p-4', btn = 'bg-brand-navy hover:bg-brand-blue text-white text-xs font-semibold px-5 py-2.5 rounded-full disabled:opacity-40', btn2 = 'border border-brand-stone text-xs font-semibold px-3 py-2 rounded-full hover:bg-brand-mist disabled:opacity-40';
+  const tok = () => sessionStorage.getItem('sk22adm') || '';
+  const api = (p, o) => window.skCall(p, Object.assign({admin: true}, o || {}));
+  async function up(f) {
+    const r = await fetch(BASE + '/api/admin/upload?name=' + encodeURIComponent(f.name), {method: 'POST', headers: {Authorization: 'Bearer ' + tok()}, body: f}), j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Upload failed'); return j;
+  }
+  let ITEMS = [], busy = false;
+  function render() {
+    const c = window.skImgCfg(), saved = +localStorage.getItem('sk22imgsaved') || 0, root = $('imgopt-body'); if (!root) return;
+    root.innerHTML = `<div class="${cd} space-y-3"><h2 class="font-semibold text-sm text-brand-navy">1. Automatic compression</h2>
+      <label class="flex items-start gap-2 text-sm"><input type="checkbox" id="io-auto" ${c.auto ? 'checked' : ''} class="mt-1"><span><b>Compress every picture I upload</b> (recommended). Pictures are resized and saved as WebP in your browser before they are uploaded, for products, the home header, blog covers and logos. GIFs are left alone. A picture is never made bigger.</span></label>
+      <div class="grid sm:grid-cols-2 gap-3"><div><label class="block text-[11px] font-semibold text-brand-slate mb-1" for="io-max">Longest side</label><select id="io-max" class="adm-in">${[800, 1000, 1200, 1400, 1600, 2000].map(v => `<option value="${v}" ${c.max === v ? 'selected' : ''}>${v} px${v === 1400 ? ' (recommended)' : ''}</option>`).join('')}</select></div>
+      <div><label class="block text-[11px] font-semibold text-brand-slate mb-1" for="io-q">Quality: <b id="io-qv">${c.q}</b>%</label><input id="io-q" type="range" min="50" max="95" step="5" value="${c.q}" class="w-full"></div></div>
+      <p class="text-[11px] text-brand-slate">${saved ? 'Saved so far in this browser: <b>' + kb(saved) + '</b>. ' : ''}Smaller pictures load faster, which improves Largest Contentful Paint (LCP).</p></div>
+    <div class="${cd} space-y-3"><h2 class="font-semibold text-sm text-brand-navy">2. Compress pictures by hand</h2><p class="text-xs text-brand-slate">Choose pictures, see how much smaller they get, then upload them. Uses the size and quality above.</p>
+      <input id="io-files" type="file" accept="image/*" multiple class="text-xs"><div id="io-out" class="space-y-2"></div></div>
+    <div class="${cd} space-y-3"><h2 class="font-semibold text-sm text-brand-navy">3. Optimize pictures already on your website</h2><p class="text-xs text-brand-slate">Scans every picture used by products, the home header, blog posts and logos, and replaces heavy ones with a compressed copy everywhere at once. Your old files are kept so old orders still show their pictures.</p>
+      <div class="flex flex-wrap gap-2 items-center"><button type="button" class="${btn2}" id="io-scan">Scan pictures</button><button type="button" class="${btn}" id="io-all" disabled>Optimize all large pictures</button><span id="io-msg" class="text-xs text-brand-slate" role="status"></span></div><div id="io-list" class="overflow-auto max-h-96"></div></div>`;
+    $('io-auto').onchange = () => window.skImgSave({auto: $('io-auto').checked});
+    $('io-max').onchange = () => window.skImgSave({max: +$('io-max').value});
+    $('io-q').oninput = () => { $('io-qv').textContent = $('io-q').value; window.skImgSave({q: +$('io-q').value}); };
+    $('io-files').onchange = manual; $('io-scan').onclick = scan; $('io-all').onclick = () => optimizeAll();
+    list();
+  }
+  async function manual(ev) {
+    const out = $('io-out'), files = [...ev.target.files]; out.innerHTML = '';
+    for (const f of files) {
+      const row = document.createElement('div'); row.className = 'flex flex-wrap items-center gap-2 text-xs border border-brand-stone rounded-lg p-2'; row.textContent = f.name + ': compressing\u2026'; out.appendChild(row);
+      try {
+        const g = await window.skCompress(f), done = g !== f;
+        row.innerHTML = `<span class="font-medium">${E(f.name)}</span><span>${kb(f.size)} \u2192 <b>${kb(g.size)}</b>${done ? ' (' + Math.round((1 - g.size / f.size) * 100) + '% smaller)' : ' (already small)'}</span><button type="button" class="${btn2}">Upload</button><span class="io-res"></span>`;
+        row.querySelector('button').onclick = async e => { const b = e.target; b.disabled = true; try { g.skDone = true; const r = await up(g); row.querySelector('.io-res').innerHTML = `<code class="bg-brand-mist px-1 rounded">${E(r.url)}</code> <button type="button" class="${btn2}" data-c="${E(r.url)}">Copy link</button>`; row.querySelector('[data-c]').onclick = ev2 => { try { navigator.clipboard.writeText(location.origin + ev2.target.dataset.c); toast('Link copied'); } catch (x) {} }; } catch (x) { toast(x.message); b.disabled = false; } };
+      } catch (e) { row.textContent = f.name + ': could not be read (' + e.message + ')'; }
+    }
+  }
+  function list() {
+    const box = $('io-list'); if (!box) return;
+    if (!ITEMS.length) { box.innerHTML = ''; return; }
+    box.innerHTML = `<table class="w-full text-xs text-left"><thead class="bg-brand-mist sticky top-0"><tr><th class="p-2">Picture</th><th class="p-2">Used by</th><th class="p-2">Size</th><th class="p-2">Result</th><th class="p-2"></th></tr></thead><tbody>${ITEMS.map((it, i) => `<tr class="border-t border-brand-stone/60 align-top"><td class="p-2"><img src="${E(it.isData ? it.data : BASE + it.url)}" alt="" width="40" height="40" loading="lazy" decoding="async" style="width:40px;height:40px;object-fit:cover;border-radius:6px"></td><td class="p-2">${it.where.map(E).join('<br>')}</td><td class="p-2 whitespace-nowrap ${it.bytes > 307200 ? 'text-red-600 font-semibold' : ''}">${kb(it.bytes)}${it.isData ? ' <span class="text-[10px]">(inside page)</span>' : ''}</td><td class="p-2" id="io-r${i}">${E(it.res || '')}</td><td class="p-2"><button type="button" class="${btn2}" data-o="${i}" ${busy ? 'disabled' : ''}>Optimize</button></td></tr>`).join('')}</tbody></table>`;
+    box.querySelectorAll('[data-o]').forEach(b => b.onclick = () => optimizeOne(+b.dataset.o));
+    $('io-all').disabled = busy || !ITEMS.some(x => x.bytes > 150000 && !x.done);
+  }
+  async function scan() {
+    $('io-msg').textContent = 'Scanning\u2026';
+    try { const r = await api('/admin/image-report'); ITEMS = r.items; $('io-msg').textContent = ITEMS.length + ' pictures, ' + kb(r.total) + ' in total. Pictures over 300 KB are shown in red.'; } catch (e) { $('io-msg').textContent = e.message; }
+    list();
+  }
+  async function optimizeOne(i) {
+    const it = ITEMS[i]; if (!it || it.done) return; const cell = () => $('io-r' + i), set = t => { it.res = t; if (cell()) cell().textContent = t; };
+    try {
+      set('Compressing\u2026'); const blob = await (await fetch(it.isData ? it.data : BASE + it.url)).blob(), ext = blob.type === 'image/png' ? 'png' : blob.type === 'image/webp' ? 'webp' : 'jpg';
+      const src = new File([blob], 'image.' + ext, {type: blob.type}), g = await window.skCompress(src);
+      if (g === src) { it.done = true; set('Already small'); return 0; }
+      g.skDone = true; set('Uploading\u2026'); const r = await up(g); await api('/admin/image-replace', {method: 'POST', body: {id: it.id, to: r.url}});
+      it.done = true; set('Saved ' + kb(blob.size - g.size) + ' (' + Math.round((1 - g.size / blob.size) * 100) + '%)'); return blob.size - g.size;
+    } catch (e) { set('Failed: ' + e.message); return 0; }
+  }
+  async function optimizeAll() {
+    if (busy) return; busy = true; let n = 0, saved = 0; const todo = ITEMS.map((x, i) => i).filter(i => ITEMS[i].bytes > 150000 && !ITEMS[i].done);
+    for (const i of todo) { $('io-msg').textContent = 'Optimizing ' + (++n) + ' of ' + todo.length + '\u2026'; saved += (await optimizeOne(i)) || 0; await new Promise(r => setTimeout(r, 0)); }
+    busy = false; list();
+    $('io-msg').innerHTML = 'Done. Saved <b>' + kb(saved) + '</b>. <button type="button" class="' + btn2 + '" id="io-rl">Reload the admin to see the new pictures</button>'; const b = $('io-rl'); if (b) b.onclick = () => location.reload();
+    toast('Pictures optimized. Reload the page before editing products.');
+  }
+  function build() {
+    const nav = document.querySelector('[data-tab=hero]') || document.querySelector('[data-tab=products]'), pane = $('tab-orders') && $('tab-orders').parentElement; if (!nav || !pane || $('tab-imgopt')) return;
+    nav.insertAdjacentHTML('afterend', '<button data-tab="imgopt" onclick="adminTab(\'imgopt\');skImgOptLoad()" class="adm-tab-btn text-left text-sm px-3 py-2 rounded-lg text-gray-300 hover:bg-white/10"><i class="fa-solid fa-compress w-5"></i>Image Optimizer</button>');
+    pane.insertAdjacentHTML('beforeend', '<div id="tab-imgopt" class="admin-tab space-y-6 hidden"><div><h1 class="font-serif text-3xl font-bold text-brand-navy">Image Optimizer</h1><p class="text-sm text-brand-slate mt-1">Smaller pictures make your website load faster, which helps Google rankings and sales. Compress automatically when you upload, by hand, or fix pictures that are already on the site.</p></div><div id="imgopt-body" class="space-y-6"></div></div>');
+  }
+  /* used by Bulk Upload: every https picture link in the sheet is downloaded, compressed and hosted on this site */
+  window.skLocalizeImages = async function (products, say) {
+    const urls = [...new Set(products.flatMap(p => [p.image].concat(Array.isArray(p.images) ? p.images : [])).filter(u => typeof u === 'string' && /^https:\/\//i.test(u)))], map = new Map(); let n = 0, fail = 0, i = 0;
+    const one = async u => {
+      try {
+        const r = await api('/admin/image-fetch', {method: 'POST', body: {url: u}}), blob = await (await fetch('data:' + r.type + ';base64,' + r.data)).blob(), ext = {'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif'}[r.type] || 'jpg';
+        let f = new File([blob], 'image.' + ext, {type: r.type}); const g = await window.skCompress(f); f = g || f; f.skDone = true;
+        map.set(u, (await up(f)).url);
+      } catch (e) { fail++; }
+      say && say('Compressing and saving pictures: ' + (++n) + ' of ' + urls.length + '\u2026');
+    };
+    const worker = async () => { while (i < urls.length) await one(urls[i++]); };
+    await Promise.all([worker(), worker(), worker()]);
+    for (const p of products) { if (map.has(p.image)) p.image = map.get(p.image); if (Array.isArray(p.images)) p.images = p.images.map(u => map.get(u) || u); }
+    return {total: urls.length, ok: map.size, fail};
+  };
+  window.skImgOptLoad = render;
+  const _ba = window.buildAdmin; if (typeof _ba === 'function') window.buildAdmin = function () { const r = _ba.apply(this, arguments); try { build(); } catch (e) { console.error(e); } return r; };
+  const _ra = window.renderAdmin; if (typeof _ra === 'function') window.renderAdmin = function () { try { build(); } catch (e) {} return _ra.apply(this, arguments); };
   try { build(); } catch (e) { console.error(e); }
 })();
 </script>

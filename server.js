@@ -1013,6 +1013,57 @@ route('PUT', '/api/admin/brands', { auth: 'admin' }, ({ body }) => {
   if (logo) db.prepare('INSERT INTO brands VALUES(?,?) ON CONFLICT(name) DO UPDATE SET logo=excluded.logo').run(name, logo); else db.prepare('DELETE FROM brands WHERE name=?').run(name);
   return { ok: true };
 });
+/* ---------- image optimizer: finds every picture the site uses and swaps a heavy one for its compressed copy everywhere at once ----------
+   The compressing itself happens in the admin's browser (see Admin > Image Optimizer). The old file is kept on purpose, so old orders still show their pictures. */
+const IMG_RX = /(\/uploads\/[\w.-]+\.(?:jpe?g|png|webp|gif)|data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+\/=]+)/gi;
+const imgSha = u => crypto.createHash('sha1').update(u).digest('hex').slice(0, 12);
+const imgBytes = u => { if (u.startsWith('data:')) return Math.floor((u.length - u.indexOf(',') - 1) * 0.75); try { return fs.statSync(path.join(UPLOADS, path.basename(u))).size; } catch { return 0; } };
+function imgScan() {
+  const found = new Map(), add = (u, where) => { let r = found.get(u); if (!r) found.set(u, r = []); if (!r.includes(where) && r.length < 4) r.push(where); };
+  for (const r of db.prepare('SELECT id,data FROM products').all()) { let nm = r.id; try { nm = JSON.parse(r.data).name || r.id; } catch {} for (const m of r.data.match(IMG_RX) || []) add(m, 'Product: ' + nm); }
+  for (const r of db.prepare('SELECT k,v FROM settings').all()) { if (typeof r.v !== 'string' || !r.v || /^(admin_pw|seed_state|seo_mod|seo_known)$/.test(r.k)) continue; for (const m of r.v.match(IMG_RX) || []) add(m, 'Site: ' + r.k); }
+  for (const r of db.prepare('SELECT name,logo FROM brands').all()) for (const m of String(r.logo || '').match(IMG_RX) || []) add(m, 'Brand: ' + r.name);
+  return found;
+}
+route('GET', '/api/admin/image-report', { auth: 'admin' }, () => {
+  const items = [...imgScan().entries()].map(([u, where]) => { const d = u.startsWith('data:'); return { id: imgSha(u), isData: d, url: d ? undefined : u, data: d ? u : undefined, bytes: imgBytes(u), where }; }).sort((a, b) => b.bytes - a.bytes);
+  return { items, total: items.reduce((s, x) => s + x.bytes, 0) };
+});
+/* downloads a picture from an https link so the admin's browser can compress it and host it here (bulk upload). Only public https addresses are allowed. */
+const https = require('node:https'), dns = require('node:dns'), net = require('node:net');
+const privIp = ip => /^(0\.|10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|22[4-9]\.|2[3-5]\d\.)/.test(ip) || /^(::1?$|fc|fd|fe80|::ffff:)/i.test(ip);
+const safeLookup = (host, opts, cb) => dns.lookup(host, opts, (err, addr, fam) => { if (err) return cb(err); const l = Array.isArray(addr) ? addr : [{ address: addr, family: fam }]; if (!l.length || l.some(a => privIp(a.address))) return cb(new Error('That address is not allowed.')); cb(null, addr, fam); });
+function fetchRemote(u, hop = 0) {
+  return new Promise((ok, no) => {
+    let x; try { x = new URL(u); } catch { return no(new HttpError(400, 'That is not a valid picture link.')); }
+    if (x.protocol !== 'https:' || x.username || x.password || (x.port && x.port !== '443') || net.isIP(x.hostname.replace(/^\[|\]$/g, ''))) return no(new HttpError(400, 'Only normal https:// picture links can be downloaded.'));
+    const rq = https.get({ hostname: x.hostname, path: x.pathname + x.search, port: 443, lookup: safeLookup, headers: { 'User-Agent': 'Skinsentials22-image-import', Accept: 'image/*' }, timeout: 15000 }, res => {
+      if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location) { res.resume(); if (hop >= 3) return no(new HttpError(400, 'Too many redirects.')); let n; try { n = new URL(res.headers.location, x).href; } catch { return no(new HttpError(400, 'Bad redirect.')); } return fetchRemote(n, hop + 1).then(ok, no); }
+      const type = String(res.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+      if (res.statusCode !== 200 || !/^image\/(jpeg|png|webp|gif)$/.test(type)) { res.resume(); return no(new HttpError(400, 'That link is not a JPG, PNG, WebP or GIF picture.')); }
+      const parts = []; let n = 0; res.on('data', c => { n += c.length; if (n > 15e6) { rq.destroy(); no(new HttpError(400, 'That picture is larger than 15 MB.')); } else parts.push(c); });
+      res.on('end', () => ok({ type, buf: Buffer.concat(parts) })); res.on('error', no);
+    });
+    rq.on('timeout', () => { rq.destroy(); no(new HttpError(504, 'The picture took too long to download.')); });
+    rq.on('error', e => no(e instanceof HttpError ? e : new HttpError(400, 'Could not download that picture.')));
+  });
+}
+route('POST', '/api/admin/image-fetch', { auth: 'admin' }, async ({ body }) => { const r = await fetchRemote(str(body.url, 2000)); return { type: r.type, data: r.buf.toString('base64') }; });
+route('POST', '/api/admin/image-replace', { auth: 'admin', big: true }, ({ body }) => {
+  const id = str(body.id, 20), to = str(body.to, 200);
+  if (!/^\/uploads\/[\w-]+\.(webp|jpe?g|png)$/.test(to) || !fs.existsSync(path.join(UPLOADS, path.basename(to)))) throw new HttpError(400, 'The compressed picture was not found on the server.');
+  const from = [...imgScan().keys()].find(u => imgSha(u) === id); if (!from) throw new HttpError(404, 'That picture is no longer used anywhere. Scan again.');
+  const rx = from.startsWith('data:') ? null : new RegExp(from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\w.-])', 'g');
+  let n = 0; const sub = t => { if (rx) return t.replace(rx, () => { n++; return to; }); const parts = t.split(from); n += parts.length - 1; return parts.join(to); };
+  tx(() => {
+    for (const r of db.prepare('SELECT id,data FROM products').all()) if (r.data.includes(from)) db.prepare('UPDATE products SET data=? WHERE id=?').run(sub(r.data), r.id);
+    for (const r of db.prepare('SELECT k,v FROM settings').all()) if (typeof r.v === 'string' && r.v.includes(from) && !/^(admin_pw|seed_state)$/.test(r.k)) db.prepare('UPDATE settings SET v=? WHERE k=?').run(sub(r.v), r.k);
+    for (const r of db.prepare('SELECT name,logo FROM brands').all()) if (String(r.logo || '').includes(from)) db.prepare('UPDATE brands SET logo=? WHERE name=?').run(sub(r.logo), r.name);
+    bumpRev('products_rev'); bumpRev('content_rev');
+  });
+  try { SEOQ.ping(); } catch {}
+  return { ok: true, replaced: n };
+});
 /* file upload: streamed straight to disk, so large videos never sit in memory */
 const UP_EXT = { '.mp4': 'video', '.m4v': 'video', '.mov': 'video', '.webm': 'video', '.ogv': 'video', '.jpg': 'image', '.jpeg': 'image', '.png': 'image', '.webp': 'image', '.gif': 'image' };
 route('POST', '/api/admin/upload', { auth: 'admin', stream: true }, async ({ req, query }) => {
@@ -2075,7 +2126,7 @@ const SEO = (() => {
       const dm = trim(x.description, 150), mdesc = dm ? `${dm} ${money(price)}.` : `Buy ${x.name}${cat ? ' (' + cat + ')' : ''} at Skinsentials22 for ${money(price)}. Delivery across Nigeria.`;
       const pic = img || (/^data:image\//.test(String(x.image || '')) ? x.image : ''), idj = e(JSON.stringify(String(x.id)));
       const main = shell(`<nav class="sk-bc"><a href="/">Home</a> / <a href="/shop">Shop</a> / <span>${e(x.name)}</span></nav><article class="sk-pd"><div class="sk-pimg">${pic ? `<img src="${e(pic)}" alt="${e(x.name)}" width="600" height="600" fetchpriority="high">` : ''}</div><div><h1>${e(x.name)}</h1>${cat ? `<p class="sk-cat">Category: ${e(cat)}</p>` : ''}<p class="sk-price">${money(price)}${x.was ? ` <s>${money(x.was)}</s>` : ''}</p><p class="sk-stock">${out ? 'Out of stock' : 'In stock'}</p>${quick ? `<p class="sk-quick" style="font-weight:500">${e(quick)}</p>` : ''}${x.description ? `<p>${e(x.description)}</p>` : ''}${x.ingredients ? `<h2>Ingredients</h2><p>${e(x.ingredients)}</p>` : ''}<div class="sk-btns"><button type="button" onclick="skSsrGo(${idj},0)"${out ? ' disabled' : ''}>Add to Cart</button><button type="button" onclick="skSsrGo(${idj},1)"${out ? ' disabled' : ''}>Buy Now</button></div><p><a href="/shop">← Back to the shop</a></p></div></article><div id="sk-aeo">${aeo}</div>`);
-      const body = page({ title: `${trim(x.name, 70)} — Buy in Nigeria | Skinsentials22`, desc: mdesc, url: url2, type: 'product', image: img, boot: { route: 'product', id: String(x.id) }, ld, main, head: `<meta property="product:price:amount" content="${price}"><meta property="product:price:currency" content="NGN"><meta property="product:availability" content="${out ? 'out of stock' : 'in stock'}">` });
+      const body = page({ title: `${trim(x.name, 70)} — Buy in Nigeria | Skinsentials22`, desc: mdesc, url: url2, type: 'product', image: img, boot: { route: 'product', id: String(x.id) }, ld, main, head: `${img ? `<link rel="preload" as="image" href="${e(img)}" fetchpriority="high">` : ''}<meta property="product:price:amount" content="${price}"><meta property="product:price:currency" content="NGN"><meta property="product:availability" content="${out ? 'out of stock' : 'in stock'}">` });
       return body ? html(200, body) : false;
     }
     if ((m = /^\/p\/([^/]+)(?:\/[^/]*)?\/?$/.exec(p))) {   // the old address /p/ID/name still works: it moves permanently to the new one
