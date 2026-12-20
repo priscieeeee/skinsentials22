@@ -77,7 +77,7 @@ const SITE_DEFAULT = SITE;
 const GEN_TEXT = { store_name: 60, tagline: 120, legal_name: 80, address: 200, hours: 120, support_phone: 30, meta_title: 70, meta_desc: 160, cutoff_text: 160, mail_name: 60, mail_footer: 200, maintenance_title: 80, maintenance_msg: 400, maintenance_until: 60, legal_effective: 40, app_headline: 120, app_text: 300 };
 const GEN_EMAIL = ['support_email', 'privacy_email', 'mail_reply_to'], GEN_SOCIAL = ['facebook', 'tiktok', 'youtube', 'twitter'], GEN_NUM = ['return_days', 'refund_days', 'damage_hours', 'ack_days', 'resolve_days'];
 const LEGAL_IDS = ['terms', 'privacy', 'shipping', 'returns', 'cancellation', 'payments', 'cookies', 'safety', 'promos', 'referral', 'contact'];
-const GEN_DEF = Object.fromEntries(['site_url', 'logo', 'favicon', 'og_image', 'app_ios', 'app_android', 'app_apk', 'app_image', 'app_qr', 'ga_id', 'fb_pixel', 'gsc_file', 'gsc_meta', 'maintenance_on', ...Object.keys(GEN_TEXT), ...GEN_EMAIL, ...GEN_SOCIAL, ...GEN_NUM, ...LEGAL_IDS.map(i => 'legal_' + i)].map(k => [k, '']));
+const GEN_DEF = Object.fromEntries(['site_url', 'logo', 'favicon', 'og_image', 'app_ios', 'app_android', 'app_apk', 'app_image', 'app_qr', 'ga_id', 'fb_pixel', 'gsc_file', 'gsc_meta', 'bing_meta', 'pin_meta', 'fb_domain', 'tt_pixel', 'social_more', 'maintenance_on', ...Object.keys(GEN_TEXT), ...GEN_EMAIL, ...GEN_SOCIAL, ...GEN_NUM, ...LEGAL_IDS.map(i => 'legal_' + i)].map(k => [k, '']));
 const GEN_IMG = /^(\/uploads\/[\w-]+\.(jpe?g|png|webp|gif)|https:\/\/[^\s"'<>`\\]+)$/i, GEN_FILE = /^(\/uploads\/[\w.-]+|https:\/\/[^\s"'<>`\\]+)$/, GEN_LINK = /^https:\/\/[^\s"'<>`\\]+$/;
 const getGeneral = () => { let g = {}; try { g = JSON.parse((db.prepare("SELECT v FROM settings WHERE k='general'").get() || {}).v || '{}') || {}; } catch {} const o = { ...GEN_DEF }; for (const k of Object.keys(GEN_DEF)) if (typeof g[k] === 'string') o[k] = g[k]; return o; };
 const cleanSite = v => { v = String(v || '').trim().replace(/\/+$/, ''); if (!v) return ''; if (!/^https?:\/\/[a-z0-9.-]+(:\d{2,5})?$/i.test(v) || (/^http:/i.test(v) && !/^http:\/\/(localhost|127\.0\.0\.1)(:|$)/i.test(v))) return null; return v; };
@@ -122,7 +122,8 @@ function injectHtml(h, home) {
   head = head.replace(/(<script type="application\/ld\+json" id="sk-ld-base">)([\s\S]*?)(<\/script>)/, (m, a, j, c) => { try {
     const o = JSON.parse(j), org = (o['@graph'] || []).find(x => x && x['@type'] === 'Organization'); if (!org) return m; const s = getSettings();
     if (g.store_name) org.name = g.store_name; try { const sa = seoaiGet(); if (sa.entity.description) org.description = sa.entity.description; if (sa.entity.sameAs.length) org.sameAs = [...new Set([].concat(org.sameAs || [], sa.entity.sameAs))]; if (!org.areaServed) org.areaServed = { '@type': 'Country', name: 'Nigeria' }; } catch {} if (g.support_email) org.email = g.support_email; if (g.support_phone) org.telephone = phoneIntl(g.support_phone); if (g.logo) org.logo = absUrl(g.logo);
-    const same = [s.instagram ? 'https://www.instagram.com/' + s.instagram : '', ...GEN_SOCIAL.map(k => g[k])].filter(Boolean); if (GEN_SOCIAL.some(k => g[k])) org.sameAs = same;
+    const more = (() => { try { return JSON.parse(g.social_more || '[]').map(x => x && x.u).filter(Boolean); } catch { return []; } })();
+    const same = [s.instagram ? 'https://www.instagram.com/' + s.instagram : '', ...GEN_SOCIAL.map(k => g[k]), ...more].filter(Boolean); if (GEN_SOCIAL.some(k => g[k]) || more.length) org.sameAs = same;
     return a + JSON.stringify(o).replace(/</g, '\\u003c') + c; } catch { return m; } });
   if (home) {
     const swap = (re, v) => { head = head.replace(re, (m, a, b) => a + escA(v) + b); };
@@ -133,6 +134,10 @@ function injectHtml(h, home) {
   }
   let add = '';
   if (g.gsc_meta) add += `<meta name="google-site-verification" content="${escA(g.gsc_meta)}">`;
+  if (g.bing_meta) add += `<meta name="msvalidate.01" content="${escA(g.bing_meta)}">`;
+  if (g.pin_meta) add += `<meta name="p:domain_verify" content="${escA(g.pin_meta)}">`;
+  if (g.fb_domain) add += `<meta name="facebook-domain-verification" content="${escA(g.fb_domain)}">`;
+  if (g.tt_pixel) add += `<script>!function(w,d,t){w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];ttq.methods=["page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie"],ttq.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);ttq.instance=function(t){for(var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n]);return e},ttq.load=function(e,n){var i="https://analytics.tiktok.com/i18n/pixel/events.js";ttq._i=ttq._i||{},ttq._i[e]=[],ttq._i[e]._u=i,ttq._t=ttq._t||{},ttq._t[e]=+new Date,ttq._o=ttq._o||{},ttq._o[e]=n||{};var o=document.createElement("script");o.type="text/javascript",o.async=!0,o.src=i+"?sdkid="+e+"&lib="+t;var a=document.getElementsByTagName("script")[0];a.parentNode.insertBefore(o,a)};ttq.load('${g.tt_pixel}');ttq.page()}(window,document,'ttq');</script>`;
   if (g.ga_id) add += `<script async src="https://www.googletagmanager.com/gtag/js?id=${g.ga_id}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${g.ga_id}');</script>`;
   if (g.fb_pixel) add += `<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${g.fb_pixel}');fbq('track','PageView');</script>`;
   head = head.replace(/<html lang="en"/, '<html lang="en-NG"');
@@ -193,8 +198,8 @@ const orderOut = o => ({ id: '#' + (1000 + o.id), ref: o.ref, customer: o.custom
 
 function subscribe(email, name) {
   const ex = db.prepare('SELECT * FROM subscribers WHERE email=?').get(email);
-  if (ex) { db.prepare('UPDATE subscribers SET active=1, name=COALESCE(NULLIF(?,\'\'),name) WHERE id=?').run(name, ex.id); return false; }
-  db.prepare('INSERT INTO subscribers(email,name,token,created) VALUES(?,?,?,?)').run(email, name, crypto.randomBytes(18).toString('hex'), now()); return true;
+  if (ex) { db.prepare('UPDATE subscribers SET active=1, name=COALESCE(NULLIF(?,\'\'),name) WHERE id=?').run(name, ex.id); try { BREVO.add(email, name || ex.name); } catch {} return false; }
+  db.prepare('INSERT INTO subscribers(email,name,token,created) VALUES(?,?,?,?)').run(email, name, crypto.randomBytes(18).toString('hex'), now()); try { BREVO.add(email, name); } catch {} return true;
 }
 
 /* ---------- in-app notifications: the bell and the Notifications tab in the customer profile ---------- */
@@ -645,6 +650,10 @@ function injectMore(add, rest, home) {
   if (hero) { add += `<script>window.__SK_HERO__=${jsn(hero)}</script>`; const f = hero.slides.find(s => s.on); if (home && f && f.image) add += `<link rel="preload" as="image" href="${hEsc(f.image)}" fetchpriority="high">`; }
   const of = offerGet(); if (of.on) add += `<script>window.__SK_OFFER__=${jsn({ on: true, trigger: of.trigger, delay: of.delay, headline: of.headline, text: of.text, button: of.button, field: of.field, success: of.success, code: of.code, repeatDays: of.repeatDays })}</script>`;
   add += `<script>window.__SK_SEOAI__=${jsn({ productFaq: sa.productFaq })}</script>`;
+  if (home) { try { add += `<script>window.__SK_GLOWPUB__=${jsn(GLOW.pub())}</script>`; 
+    const gp = GLOW.pub(); const mark = '<section id="page-home" class="page-section active">';
+    if (gp.active && rest.includes(mark)) rest = rest.replace(mark, () => mark + `<div id="glow-promo" class="bg-brand-navy text-white text-center text-xs sm:text-sm py-2.5 px-4"><button type="button" class="font-semibold hover:underline" onclick="navigateTo('glow')"><i class="fa-solid fa-gem mr-1" aria-hidden="true"></i>Glow Rewards: earn points on every order and give a friend ₦${Math.round(+gp.friend_off || 0).toLocaleString('en-NG')} off</button></div>`);
+  } catch {} }   // lets the Glow Rewards strip draw with the first paint instead of pushing the page down later
   add += `<meta name="geo.region" content="${hEsc(sa.entity.region)}">` + (sa.entity.placename ? `<meta name="geo.placename" content="${hEsc(sa.entity.placename)}">` : '');
   if (sa.llms) add += `<link rel="alternate" type="text/plain" href="${SITE}/llms.txt" title="Summary for AI assistants">`;
   if (home && sa.homeFaq && sa.faqs.length) add += `<script type="application/ld+json" id="sk-ld-faq">${jsn({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: sa.faqs.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) })}</script>`;
@@ -768,7 +777,7 @@ route('POST', '/api/subscribe', { limit: ['sub', 6] }, ({ body }) => {
   return { ok: true, created: subscribe(email, str(body.name, 80)) };
 });
 route('GET', '/api/unsubscribe', ({ query }) => {
-  const r = db.prepare('UPDATE subscribers SET active=0 WHERE token=?').run(str(query.get('token'), 80));
+  const tk = str(query.get('token'), 80), who = db.prepare('SELECT email FROM subscribers WHERE token=?').get(tk), r = db.prepare('UPDATE subscribers SET active=0 WHERE token=?').run(tk); if (who) { try { BREVO.remove(who.email); } catch {} }
   return { html: `<!doctype html><meta name=viewport content="width=device-width"><body style="font-family:sans-serif;text-align:center;padding:4rem"><h2>${r.changes ? 'You have been unsubscribed.' : 'Link not recognised.'}</h2><a href="/">Back to Skinsentials22</a>` };
 });
 
@@ -1020,7 +1029,7 @@ const imgSha = u => crypto.createHash('sha1').update(u).digest('hex').slice(0, 1
 const imgBytes = u => { if (/^https:/i.test(u)) return 0; if (u.startsWith('data:')) return Math.floor((u.length - u.indexOf(',') - 1) * 0.75); try { return fs.statSync(path.join(UPLOADS, path.basename(u))).size; } catch { return 0; } };
 function imgScan() {
   let own = ''; try { own = new URL(SITE).host; } catch {}
-  const found = new Map(), add = (u, where) => { if (/^https:/i.test(u)) { let h = ''; try { h = new URL(u).host; } catch { return; } if (h === own) return; } let r = found.get(u); if (!r) found.set(u, r = []); if (!r.includes(where) && r.length < 4) r.push(where); };
+  const found = new Map(), add = (u, where) => { if (/^https:/i.test(u)) { let h = ''; try { h = new URL(u).host; } catch { return; } if (h === own || h === 'res.cloudinary.com') return; } let r = found.get(u); if (!r) found.set(u, r = []); if (!r.includes(where) && r.length < 4) r.push(where); };
   for (const r of db.prepare('SELECT id,data FROM products').all()) { let nm = r.id, q = null; try { q = JSON.parse(r.data); nm = q.name || r.id; } catch {} for (const m of r.data.match(IMG_RX) || []) add(m, 'Product: ' + nm); if (q) for (const u of [q.image, ...(Array.isArray(q.images) ? q.images : [])]) if (typeof u === 'string' && /^https:\/\//i.test(u) && u.length < 2000) add(u, 'Product: ' + nm); }
   for (const r of db.prepare('SELECT k,v FROM settings').all()) { if (typeof r.v !== 'string' || !r.v || /^(admin_pw|seed_state|seo_mod|seo_known)$/.test(r.k)) continue; for (const m of r.v.match(IMG_RX) || []) add(m, 'Site: ' + r.k); }
   for (const r of db.prepare('SELECT name,logo FROM brands').all()) for (const m of String(r.logo || '').match(IMG_RX) || []) add(m, 'Brand: ' + r.name);
@@ -1052,7 +1061,7 @@ function fetchRemote(u, hop = 0) {
 route('POST', '/api/admin/image-fetch', { auth: 'admin' }, async ({ body }) => { const r = await fetchRemote(str(body.url, 2000)); return { type: r.type, data: r.buf.toString('base64') }; });
 route('POST', '/api/admin/image-replace', { auth: 'admin', big: true }, ({ body }) => {
   const id = str(body.id, 20), to = str(body.to, 200);
-  if (!/^\/uploads\/[\w-]+\.(webp|jpe?g|png)$/.test(to) || !fs.existsSync(path.join(UPLOADS, path.basename(to)))) throw new HttpError(400, 'The compressed picture was not found on the server.');
+  if (!CLD.owns(to) && (!/^\/uploads\/[\w-]+\.(webp|jpe?g|png)$/.test(to) || !fs.existsSync(path.join(UPLOADS, path.basename(to))))) throw new HttpError(400, 'The compressed picture was not found on the server.');
   const from = [...imgScan().keys()].find(u => imgSha(u) === id); if (!from) throw new HttpError(404, 'That picture is no longer used anywhere. Scan again.');
   const rx = from.startsWith('data:') ? null : new RegExp(from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\w.-])', 'g');
   let n = 0; const sub = t => { if (rx) return t.replace(rx, () => { n++; return to; }); const parts = t.split(from); n += parts.length - 1; return parts.join(to); };
@@ -1065,7 +1074,197 @@ route('POST', '/api/admin/image-replace', { auth: 'admin', big: true }, ({ body 
   try { SEOQ.ping(); } catch {}
   return { ok: true, replaced: n };
 });
-/* file upload: streamed straight to disk, so large videos never sit in memory */
+/* ---------- Cloudinary: every uploaded picture and video is stored there (not on this server's disk) ----------
+   Set these three in Railway > your service > Variables (or in .env on your own server):
+     CLOUDINARY_CLOUD_NAME   CLOUDINARY_API_KEY   CLOUDINARY_API_SECRET        (or the one-line CLOUDINARY_URL from the Cloudinary dashboard)
+   Nothing else is needed: every upload in the admin is sent to Cloudinary automatically and the saved address is a permanent
+   https://res.cloudinary.com/... link that never breaks when Railway redeploys. Pictures are delivered as WebP/AVIF at the right quality
+   (f_auto,q_auto) and videos at an optimised quality, straight from Cloudinary's CDN. */
+const CLD = (() => {
+  const clean = v => String(v == null ? '' : v).trim().replace(/^["']|["']$/g, '').trim();
+  let cloud = clean(ENV.CLOUDINARY_CLOUD_NAME), key = clean(ENV.CLOUDINARY_API_KEY), secret = clean(ENV.CLOUDINARY_API_SECRET);
+  const um = /^cloudinary:\/\/([^:@\s]+):([^@\s]+)@([^\s/]+)/.exec(clean(ENV.CLOUDINARY_URL));
+  if (um && !(cloud && key && secret)) { key = um[1]; secret = um[2]; cloud = um[3]; }
+  const folder = clean(ENV.CLOUDINARY_FOLDER || 'skinsentials22').replace(/[^\w\/-]/g, '').slice(0, 60) || 'skinsentials22';
+  const api = clean(ENV.CLOUDINARY_API_BASE || 'https://api.cloudinary.com').replace(/\/$/, '');   // CLOUDINARY_API_BASE exists only so the upload can be tested without internet
+  const on = !!(cloud && key && secret && /^[\w-]+$/.test(cloud));
+  const sign = p => crypto.createHash('sha1').update(Object.keys(p).sort().map(k => k + '=' + p[k]).join('&') + secret).digest('hex');
+  const owns = u => on && typeof u === 'string' && u.startsWith('https://res.cloudinary.com/' + cloud + '/');
+  const CHUNK = 20 * 1048576, ONE_SHOT_MAX = 90 * 1048576;
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  /* one multipart POST to Cloudinary, streaming bytes start..end of a file (never loads a video into memory) */
+  function post(rtype, fields, file, start, end, extra) {
+    return new Promise((ok, no) => {
+      let u; try { u = new URL(`${api}/v1_1/${cloud}/${rtype}/upload`); } catch { return no(new HttpError(500, 'The Cloudinary address is not valid.')); }
+      const lib = u.protocol === 'http:' ? http : https, b = '----sk22' + crypto.randomBytes(12).toString('hex'), len = end - start + 1;
+      const head = Buffer.from(Object.entries(fields).map(([k, v]) => `--${b}\r\nContent-Disposition: form-data; name="${k}"\r\n\r\n${v}\r\n`).join('') + `--${b}\r\nContent-Disposition: form-data; name="file"; filename="upload"\r\nContent-Type: application/octet-stream\r\n\r\n`), tail = Buffer.from(`\r\n--${b}--\r\n`);
+      const rq = lib.request({ method: 'POST', hostname: u.hostname, port: u.port || undefined, path: u.pathname, timeout: 180000, headers: { 'Content-Type': 'multipart/form-data; boundary=' + b, 'Content-Length': head.length + len + tail.length, ...(extra || {}) } }, res => {
+        const parts = []; res.on('data', c => parts.push(c));
+        res.on('end', () => { let j = {}; try { j = JSON.parse(Buffer.concat(parts).toString()); } catch {} if (res.statusCode >= 200 && res.statusCode < 300) ok(j); else no(Object.assign(new Error((j.error && j.error.message) || ('Cloudinary answered ' + res.statusCode)), { status: res.statusCode })); });
+        res.on('error', e => no(Object.assign(e, { net: true })));
+      });
+      rq.on('timeout', () => rq.destroy(Object.assign(new Error('Cloudinary took too long to answer.'), { net: true })));
+      rq.on('error', e => no(Object.assign(e, { net: true })));
+      rq.write(head); const rs = fs.createReadStream(file, { start, end }); rs.on('error', e => rq.destroy(e)); rs.on('end', () => { rq.write(tail); rq.end(); }); rs.pipe(rq, { end: false });
+    });
+  }
+  const retry = async fn => { let last; for (let i = 0; i < 3; i++) { try { return await fn(); } catch (e) { last = e; if (!(e.net || e.status >= 500)) throw e; await wait(800 * (i + 1)); } } throw last; };
+  async function send(file, rtype, size, params) {
+    const fields = { ...params, api_key: key }; fields.signature = sign(params);
+    if (size <= ONE_SHOT_MAX) return retry(() => post(rtype, fields, file, 0, size - 1));
+    const id = crypto.randomBytes(12).toString('hex'); let out = {};
+    for (let s0 = 0; s0 < size; s0 += CHUNK) { const e0 = Math.min(size, s0 + CHUNK) - 1; out = await retry(() => post(rtype, fields, file, s0, e0, { 'X-Unique-Upload-Id': id, 'Content-Range': `bytes ${s0}-${e0}/${size}` })); }
+    return out;
+  }
+  const nice = e => { const m = String((e && e.message) || ''); if (e && e.status === 401 || /invalid (api|signature|cloud)|unknown api key|must supply api_key/i.test(m)) return 'Cloudinary refused the keys. Check the three values in Railway Variables (cloud name, API key, API secret).'; if (/too large|maximum is|exceeds/i.test(m)) return 'Cloudinary says this file is too big for your Cloudinary plan: ' + m; return 'Cloudinary could not save the file: ' + m; };
+  /* the address saved in the store: optimised delivery is part of the link, so every page benefits without any extra work */
+  const tidy = (j, rtype) => {
+    const u = String(j && j.secure_url || ''); if (!/^https:\/\/res\.cloudinary\.com\//.test(u)) throw new HttpError(502, 'Cloudinary saved the file but did not return its address. Please try again.');
+    if (rtype === 'image') return u.replace('/image/upload/', '/image/upload/f_auto,q_auto/');
+    return u.replace('/video/upload/', '/video/upload/q_auto/').replace(/\.(mov|m4v|ogv|mkv|avi)$/i, '.mp4');
+  };
+  async function upload(file, kind, ext, size) {
+    const rtype = kind === 'video' ? 'video' : 'image', out = rtype === 'video' ? (ext === '.webm' ? 'webm' : 'mp4') : '';
+    const mk = eager => { const p = { folder, public_id: crypto.randomBytes(12).toString('hex'), timestamp: String(Math.floor(Date.now() / 1000)) }; if (eager) { p.eager = 'q_auto/' + out; p.eager_async = 'true'; } return p; };
+    let j;
+    try { j = await send(file, rtype, size, mk(rtype === 'video')); }   // videos are also prepared in the background so the first visitor does not wait
+    catch (e) { if (rtype === 'video' && e.status === 400 && /eager|transformation/i.test(e.message)) { try { j = await send(file, rtype, size, mk(false)); } catch (e2) { throw new HttpError(e2.status >= 500 || e2.net ? 502 : 400, nice(e2)); } } else throw new HttpError(e.status >= 500 || e.net ? 502 : 400, nice(e)); }
+    return { url: tidy(j, rtype), publicId: j.public_id };
+  }
+  /* checks the three keys against Cloudinary without uploading anything */
+  async function check() {
+    return new Promise(ok => {
+      let u; try { u = new URL(`${api}/v1_1/${cloud}/resources/image?max_results=1`); } catch { return ok({ ok: false, error: 'The Cloudinary address is not valid.' }); }
+      const lib = u.protocol === 'http:' ? http : https;
+      const rq = lib.request({ method: 'GET', hostname: u.hostname, port: u.port || undefined, path: u.pathname + u.search, timeout: 15000, headers: { Authorization: 'Basic ' + Buffer.from(key + ':' + secret).toString('base64') } }, res => {
+        const parts = []; res.on('data', c => parts.push(c)); res.on('end', () => { let j = {}; try { j = JSON.parse(Buffer.concat(parts).toString()); } catch {} if (res.statusCode === 200) ok({ ok: true }); else ok({ ok: false, error: res.statusCode === 401 || res.statusCode === 403 ? 'Cloudinary refused these keys. Check the cloud name, API key and API secret.' : res.statusCode === 404 ? 'Cloudinary does not know this cloud name.' : ((j.error && j.error.message) || 'Cloudinary answered ' + res.statusCode) }); });
+      });
+      rq.on('timeout', () => { rq.destroy(); ok({ ok: false, error: 'Cloudinary did not answer in time. Try again.' }); }); rq.on('error', () => ok({ ok: false, error: 'Could not reach Cloudinary from this server.' })); rq.end();
+    });
+  }
+  return { on, cloud, folder, owns, upload, check };
+})();
+/* where the store still points at a file kept on this server's disk (/uploads/...): used by the "Move to Cloudinary" button */
+const LOCAL_RX = /\/uploads\/([\w.-]+\.(?:jpe?g|png|webp|gif|mp4|m4v|mov|webm|ogv))(?![\w.-])/gi;
+function localRefs() {
+  const found = new Map(), add = (n, where) => { let r = found.get(n); if (!r) found.set(n, r = []); if (r.length < 3 && !r.includes(where)) r.push(where); };
+  for (const r of db.prepare('SELECT id,data FROM products').all()) { let nm = r.id; try { nm = JSON.parse(r.data).name || r.id; } catch {} for (const m of r.data.matchAll(LOCAL_RX)) add(m[1], 'Product: ' + nm); }
+  for (const r of db.prepare('SELECT k,v FROM settings').all()) { if (typeof r.v !== 'string' || !r.v || /^(admin_pw|seed_state|seo_mod|seo_known)$/.test(r.k)) continue; for (const m of r.v.matchAll(LOCAL_RX)) add(m[1], 'Site: ' + r.k); }
+  for (const r of db.prepare('SELECT name,logo FROM brands').all()) for (const m of String(r.logo || '').matchAll(LOCAL_RX)) add(m[1], 'Brand: ' + r.name);
+  return found;
+}
+const localFile = n => { for (const d of [UPLOADS, path.join(BACKUP_OUT, 'uploads')]) { const f = path.join(d, n); try { if (fs.statSync(f).isFile()) return f; } catch {} } try { const b64 = STARTER.img[n]; if (b64) { const f = path.join(UPLOADS, n); fs.writeFileSync(f, Buffer.from(b64, 'base64')); return f; } } catch {} return ''; };
+route('GET', '/api/admin/cloudinary', { auth: 'admin' }, () => {
+  const refs = localRefs(); let onDisk = 0, missing = 0; for (const n of refs.keys()) localFile(n) ? onDisk++ : missing++;
+  return { configured: CLD.on, cloud: CLD.on ? CLD.cloud : '', folder: CLD.folder, local: { total: refs.size, onDisk, missing } };
+});
+route('POST', '/api/admin/cloudinary/test', { auth: 'admin', limit: ['cldtest', 10] }, async () => {
+  if (!CLD.on) return { ok: false, error: 'The three Cloudinary keys are not set on the server yet.' };
+  return CLD.check();
+});
+/* moves pictures and videos still kept on the server disk to Cloudinary and updates every place that uses them (a few files per call; the admin page repeats the call until done) */
+route('POST', '/api/admin/cloudinary/migrate', { auth: 'admin', limit: ['cldmig', 60] }, async () => {
+  if (!CLD.on) throw new HttpError(400, 'Add the Cloudinary keys first, then try again.');
+  const t0 = Date.now(), refs = localRefs(), todo = [], gone = [];
+  for (const [n, where] of refs) { const f = localFile(n); f ? todo.push([n, f, where]) : gone.push({ file: n, where }); }
+  let moved = 0; const failed = [];
+  for (const [n, f, where] of todo) {
+    if (Date.now() - t0 > 40000) break;
+    const ext = path.extname(n).toLowerCase(), kind = UP_EXT[ext]; if (!kind) continue;
+    let out; try { out = await CLD.upload(f, kind, ext, fs.statSync(f).size); } catch (e) { failed.push({ file: n, error: e.message }); if (failed.length >= 3) break; continue; }
+    const esc = n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), has = new RegExp('/uploads/' + esc + '(?![\\w.-])'), all = new RegExp('/uploads/' + esc + '(?![\\w.-])', 'g');
+    tx(() => {
+      for (const r of db.prepare('SELECT id,data FROM products').all()) if (has.test(r.data)) db.prepare('UPDATE products SET data=? WHERE id=?').run(r.data.replace(all, () => out.url), r.id);
+      for (const r of db.prepare('SELECT k,v FROM settings').all()) if (typeof r.v === 'string' && !/^(admin_pw|seed_state)$/.test(r.k) && has.test(r.v)) db.prepare('UPDATE settings SET v=? WHERE k=?').run(r.v.replace(all, () => out.url), r.k);
+      for (const r of db.prepare('SELECT name,logo FROM brands').all()) if (has.test(String(r.logo || ''))) db.prepare('UPDATE brands SET logo=? WHERE name=?').run(String(r.logo).replace(all, () => out.url), r.name);
+      bumpRev('products_rev'); bumpRev('content_rev');
+    });
+    moved++;
+  }
+  if (moved) { try { SEOQ.ping(); } catch {} }
+  const left = localRefs(); let remaining = 0; for (const n of left.keys()) if (localFile(n)) remaining++;
+  return { moved, remaining, failed, missing: gone.slice(0, 40), missingCount: gone.length };
+});
+/* ---------- Brevo (email marketing): contacts sync, campaigns, unsubscribe sync ----------
+   Key goes in Railway > Variables as BREVO_API_KEY (never in the website). Everything else is chosen in Admin > Marketing. */
+const BREVO = (() => {
+  const key = String(ENV.BREVO_API_KEY || '').trim().replace(/^["']|["']$/g, '').trim(), api = String(ENV.BREVO_API_BASE || 'https://api.brevo.com/v3').trim().replace(/\/$/, '');
+  const on = !!key;
+  const cfg = () => { try { const r = db.prepare("SELECT v FROM settings WHERE k='brevo_cfg'").get(), o = r ? JSON.parse(r.v) : {}; return { list: +o.list || 0, senderName: String(o.senderName || ''), senderEmail: String(o.senderEmail || '') }; } catch { return { list: 0, senderName: '', senderEmail: '' }; } };
+  const setCfg = o => db.prepare("INSERT INTO settings VALUES('brevo_cfg',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(JSON.stringify(o));
+  function call(method, p, body) {
+    return new Promise((ok, no) => {
+      let u; try { u = new URL(api + p); } catch { return no(new HttpError(500, 'The Brevo address is not valid.')); }
+      const lib = u.protocol === 'http:' ? http : https, data = body ? Buffer.from(JSON.stringify(body)) : null;
+      const rq = lib.request({ method, hostname: u.hostname, port: u.port || undefined, path: u.pathname + u.search, timeout: 30000, headers: { 'api-key': key, accept: 'application/json', ...(data ? { 'content-type': 'application/json', 'content-length': data.length } : {}) } }, res => {
+        const parts = []; res.on('data', c => parts.push(c));
+        res.on('end', () => { let j = {}; try { j = JSON.parse(Buffer.concat(parts).toString() || '{}'); } catch {} if (res.statusCode >= 200 && res.statusCode < 300) ok(j); else no(new HttpError(res.statusCode === 401 ? 400 : 502, res.statusCode === 401 ? 'Brevo refused the API key. Check BREVO_API_KEY in Railway Variables.' : 'Brevo says: ' + (j.message || ('error ' + res.statusCode)))); });
+      });
+      rq.on('timeout', () => rq.destroy(new Error('timeout'))); rq.on('error', () => no(new HttpError(502, 'Could not reach Brevo. Try again.')));
+      if (data) rq.write(data); rq.end();
+    });
+  }
+  const first = n => String(n || '').trim().split(/\s+/)[0].slice(0, 60);
+  const add = (email, name) => { const c = cfg(); if (!on || !c.list) return Promise.resolve(); return call('POST', '/contacts', { email, attributes: first(name) ? { FIRSTNAME: first(name) } : {}, listIds: [c.list], updateEnabled: true }).catch(() => {}); };
+  const remove = email => on ? call('PUT', '/contacts/' + encodeURIComponent(email), { emailBlacklisted: true }).catch(() => {}) : Promise.resolve();
+  const esc = v => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  /* the email design: a clean, mobile-friendly branded layout built from a few simple fields */
+  function html(f) {
+    const g = getGeneral(), name = esc(g.store_name || 'Skinsentials22'), site = SITE, paras = String(f.body || '').split(/\n{2,}/).map(x => x.trim()).filter(Boolean).slice(0, 30).map(x => `<p style="margin:0 0 16px;font-size:15px;line-height:1.7;color:#334155">${esc(x).replace(/\n/g, '<br>')}</p>`).join('');
+    const img = f.image && /^(https:\/\/|\/uploads\/)/.test(f.image) ? `<img src="${esc(abs0(f.image))}" alt="" width="560" style="display:block;width:100%;max-width:560px;height:auto;border:0">` : '';
+    const btn = f.btnText && f.btnUrl && GEN_LINK.test(f.btnUrl) ? `<p style="margin:24px 0 8px;text-align:center"><a href="${esc(f.btnUrl)}" style="background:#0A111E;color:#ffffff;text-decoration:none;font-weight:600;font-size:14px;padding:14px 32px;border-radius:999px;display:inline-block">${esc(f.btnText)}</a></p>` : '';
+    return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(f.subject || name)}</title></head><body style="margin:0;background:#F4F1EA;font-family:Arial,Helvetica,sans-serif"><span style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(f.preheader || '')}</span><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#F4F1EA"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="560" cellspacing="0" cellpadding="0" style="width:100%;max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden"><tr><td style="padding:22px 28px;text-align:center;border-bottom:1px solid #E8E5DF"><a href="${esc(site)}" style="font-family:Georgia,serif;font-size:22px;letter-spacing:2px;color:#0A111E;text-decoration:none;font-weight:bold">${name.toUpperCase()}</a></td></tr>${img ? `<tr><td>${img}</td></tr>` : ''}<tr><td style="padding:28px">${f.headline ? `<h1 style="margin:0 0 16px;font-family:Georgia,serif;font-size:26px;line-height:1.3;color:#0A111E">${esc(f.headline)}</h1>` : ''}${paras}${btn}</td></tr><tr><td style="padding:18px 28px;background:#FAFAFA;text-align:center;font-size:11px;line-height:1.6;color:#64748b">${name}${g.address ? ' · ' + esc(g.address) : ''}<br>You are receiving this because you subscribed on ${esc(site.replace(/^https?:\/\//, ''))}.<br><a href="{{ unsubscribe }}" style="color:#64748b">Unsubscribe</a></td></tr></table></td></tr></table></body></html>`;
+  }
+  const abs0 = u => /^https?:/i.test(u) ? u : SITE + u;
+  return { on, cfg, setCfg, call, add, remove, html, first };
+})();
+const mkFields = b => { const t = (v, n) => String(v == null ? '' : v).slice(0, n); return { subject: t(b.subject, 150).trim(), preheader: t(b.preheader, 150).trim(), headline: t(b.headline, 120).trim(), body: t(b.body, 8000), image: t(b.image, 600).trim(), btnText: t(b.btnText, 40).trim(), btnUrl: t(b.btnUrl, 500).trim() }; };
+route('GET', '/api/admin/marketing', { auth: 'admin' }, () => {
+  const a = db.prepare('SELECT COUNT(*) n FROM subscribers WHERE active=1').get().n, t = db.prepare('SELECT COUNT(*) n FROM subscribers').get().n, g = getGeneral();
+  return { configured: BREVO.on, cfg: BREVO.cfg(), subs: { active: a, total: t }, defaults: { senderName: g.store_name || 'Skinsentials22', senderEmail: g.support_email || '' }, site: SITE };
+});
+route('POST', '/api/admin/marketing/test', { auth: 'admin', limit: ['mktt', 20] }, async () => {
+  if (!BREVO.on) throw new HttpError(400, 'Add BREVO_API_KEY in Railway Variables first.');
+  const acc = await BREVO.call('GET', '/account'), ls = await BREVO.call('GET', '/contacts/lists?limit=50&sort=desc');
+  return { ok: true, account: { company: (acc.companyName || ''), email: acc.email || '' }, lists: (ls.lists || []).map(l => ({ id: l.id, name: l.name, count: l.uniqueSubscribers || 0 })) };
+});
+route('POST', '/api/admin/marketing/settings', { auth: 'admin', limit: ['mktset', 30] }, ({ body }) => {
+  const list = Math.max(0, parseInt(body.list, 10) || 0), senderName = str(body.senderName, 60), senderEmail = str(body.senderEmail, 254).toLowerCase();
+  if (senderEmail && !emailOk(senderEmail)) throw new HttpError(400, 'That sender email does not look right.');
+  BREVO.setCfg({ list, senderName, senderEmail }); return { ok: true, cfg: BREVO.cfg() };
+});
+route('POST', '/api/admin/marketing/sync', { auth: 'admin', limit: ['mktsync', 10] }, async () => {
+  const c = BREVO.cfg(); if (!BREVO.on) throw new HttpError(400, 'Add BREVO_API_KEY in Railway Variables first.'); if (!c.list) throw new HttpError(400, 'Choose a Brevo list first.');
+  const rows = db.prepare('SELECT email,name FROM subscribers WHERE active=1').all(); let sent = 0;
+  for (let i = 0; i < rows.length; i += 500) { const chunk = rows.slice(i, i + 500); await BREVO.call('POST', '/contacts/import', { jsonBody: chunk.map(r => ({ email: r.email, attributes: BREVO.first(r.name) ? { FIRSTNAME: BREVO.first(r.name) } : {} })), listIds: [c.list], updateExistingContacts: true, emptyContactsAttributes: false }); sent += chunk.length; }
+  return { ok: true, sent };
+});
+/* people who clicked Unsubscribe inside a Brevo email are switched off here too, so they never get anything again */
+route('POST', '/api/admin/marketing/pull', { auth: 'admin', limit: ['mktpull', 10] }, async () => {
+  const c = BREVO.cfg(); if (!BREVO.on || !c.list) throw new HttpError(400, 'Connect Brevo and choose a list first.'); let off = 0, n = 0;
+  for (let page = 0; page < 40; page++) { const r = await BREVO.call('GET', `/contacts/lists/${c.list}/contacts?limit=500&offset=${off}`), cs = r.contacts || []; for (const x of cs) if (x.emailBlacklisted && x.email) n += db.prepare('UPDATE subscribers SET active=0 WHERE email=? AND active=1').run(String(x.email).toLowerCase()).changes; if (cs.length < 500) break; off += 500; }
+  return { ok: true, unsubscribed: n };
+});
+route('POST', '/api/admin/marketing/preview', { auth: 'admin', limit: ['mktpv', 120] }, ({ body }) => ({ preview: BREVO.html(mkFields(body)).replace('{{ unsubscribe }}', '#') }));
+route('POST', '/api/admin/marketing/send', { auth: 'admin', limit: ['mktsend', 20] }, async ({ body }) => {
+  const c = BREVO.cfg(), f = mkFields(body); if (!BREVO.on) throw new HttpError(400, 'Add BREVO_API_KEY in Railway Variables first.');
+  if (!f.subject) throw new HttpError(400, 'Write a subject line.'); if (!f.body.trim() && !f.headline) throw new HttpError(400, 'Write the message first.');
+  const sender = { name: c.senderName || getGeneral().store_name || 'Skinsentials22', email: c.senderEmail }; if (!emailOk(sender.email)) throw new HttpError(400, 'Add a sender email (it must be verified in Brevo) under Brevo settings.');
+  const page = BREVO.html(f);
+  if (body.mode === 'test') {
+    const to = (Array.isArray(body.to) ? body.to : String(body.to || '').split(/[\s,;]+/)).map(x => String(x).trim().toLowerCase()).filter(Boolean).slice(0, 5); if (!to.length || to.some(x => !emailOk(x))) throw new HttpError(400, 'Enter up to 5 valid email addresses for the test.');
+    await BREVO.call('POST', '/smtp/email', { sender, to: to.map(email => ({ email })), subject: '[TEST] ' + f.subject, htmlContent: page.replace('{{ unsubscribe }}', '#') }); return { ok: true, test: to.length };
+  }
+  if (!c.list) throw new HttpError(400, 'Choose a Brevo list first.'); if (body.confirm !== true) throw new HttpError(400, 'Please confirm before sending to everyone.');
+  const made = await BREVO.call('POST', '/emailCampaigns', { name: (f.subject + ' ' + new Date().toISOString().slice(0, 16)).slice(0, 120), subject: f.subject, previewText: f.preheader || undefined, sender, htmlContent: page, recipients: { listIds: [c.list] } });
+  await BREVO.call('POST', `/emailCampaigns/${made.id}/sendNow`); return { ok: true, id: made.id };
+});
+route('GET', '/api/admin/marketing/campaigns', { auth: 'admin', limit: ['mktcl', 30] }, async () => {
+  if (!BREVO.on) return { campaigns: [] };
+  const r = await BREVO.call('GET', '/emailCampaigns?limit=10&sort=desc&statistics=globalStats');
+  return { campaigns: (r.campaigns || []).map(x => { const g = (x.statistics && x.statistics.globalStats) || {}; return { id: x.id, subject: x.subject || x.name, status: x.status, sent: x.sentDate || x.scheduledAt || '', delivered: g.delivered || 0, opens: g.uniqueViews || 0, clicks: g.uniqueClicks || 0, unsubs: g.unsubscriptions || 0 }; }) };
+});
+/* file upload: streamed to a temporary file first (so large videos never sit in memory), then sent on to Cloudinary */
 const UP_EXT = { '.mp4': 'video', '.m4v': 'video', '.mov': 'video', '.webm': 'video', '.ogv': 'video', '.jpg': 'image', '.jpeg': 'image', '.png': 'image', '.webp': 'image', '.gif': 'image' };
 route('POST', '/api/admin/upload', { auth: 'admin', stream: true }, async ({ req, query }) => {
   const ext = path.extname(str(query.get('name'), 200)).toLowerCase(), kind = UP_EXT[ext];
@@ -1073,9 +1272,13 @@ route('POST', '/api/admin/upload', { auth: 'admin', stream: true }, async ({ req
   if (MAX_UPLOAD && +req.headers['content-length'] > MAX_UPLOAD) throw new HttpError(413, `File is larger than the ${ENV.MAX_UPLOAD_MB} MB limit set on the server.`);
   const file = crypto.randomBytes(12).toString('hex') + ext, tmp = path.join(UPLOADS, file + '.part'); let n = 0;
   const count = new Transform({ transform(c, _, cb) { n += c.length; MAX_UPLOAD && n > MAX_UPLOAD ? cb(new HttpError(413, `File is larger than the ${ENV.MAX_UPLOAD_MB} MB limit set on the server.`)) : cb(null, c); } });
-  try { await pipeline(req, count, fs.createWriteStream(tmp)); if (!n) throw new HttpError(400, 'The file is empty.'); fs.renameSync(tmp, path.join(UPLOADS, file)); }
+  try {
+    await pipeline(req, count, fs.createWriteStream(tmp)); if (!n) throw new HttpError(400, 'The file is empty.');
+    if (CLD.on) { const out = await CLD.upload(tmp, kind, ext, n); fs.rm(tmp, { force: true }, () => {}); return { url: out.url, size: n, kind, storage: 'cloudinary' }; }
+    fs.renameSync(tmp, path.join(UPLOADS, file));
+  }
   catch (e) { fs.rm(tmp, { force: true }, () => {}); throw e; }
-  return { url: '/uploads/' + file, size: n, kind };
+  return { url: '/uploads/' + file, size: n, kind, storage: 'server' };
 });
 /* documents (app file, PDF, spreadsheet) go through their own upload route so the picture/video route keeps its strict list */
 const DOC_EXT = new Set(['.apk', '.pdf', '.zip', '.xlsx', '.csv', '.txt']);
@@ -1100,6 +1303,13 @@ route('PUT', '/api/admin/general', { auth: 'admin', big: true }, ({ body }) => {
   for (const [k, n] of Object.entries(GEN_TEXT)) if (body[k] != null) next[k] = str(body[k], n);
   for (const k of GEN_EMAIL) if (body[k] != null) { const v = str(body[k], 254).toLowerCase(); if (v && !emailOk(v)) bad('That email address does not look right.'); next[k] = v; }
   for (const k of GEN_SOCIAL) if (body[k] != null) { const v = String(body[k]).trim().slice(0, 300); if (v && !GEN_LINK.test(v)) bad('Social links must start with https://'); next[k] = v; }
+  if (body.social_more != null) {   // extra social platforms added with the "Add another" button: [{n: name, u: https link}]
+    let a = []; try { a = JSON.parse(String(body.social_more).trim() || '[]'); } catch { bad('The extra social links could not be read.'); } if (!Array.isArray(a)) bad('The extra social links could not be read.');
+    const out = []; for (const x of a.slice(0, 12)) { const n = str(x && x.n, 30), u = String(x && x.u || '').trim().slice(0, 300); if (!n && !u) continue; if (!n) bad('Give each extra social link a name.'); if (!GEN_LINK.test(u)) bad('Social links must start with https://'); out.push({ n, u }); }
+    next.social_more = out.length ? JSON.stringify(out) : '';
+  }
+  for (const k of ['bing_meta', 'pin_meta', 'fb_domain']) if (body[k] != null) { const v = String(body[k]).trim(); if (v && !/^[\w-]{10,100}$/.test(v)) bad('Paste only the content value of the verification tag (letters, numbers, - and _).'); next[k] = v; }
+  if (body.tt_pixel != null) { const v = String(body.tt_pixel).trim().toUpperCase(); if (v && !/^[A-Z0-9]{10,30}$/.test(v)) bad('A TikTok Pixel ID is 10 to 30 letters and numbers.'); next.tt_pixel = v; }
   for (const k of GEN_NUM) if (body[k] != null) { const v = String(body[k]).trim(); if (v && !/^\d{1,3}$/.test(v)) bad('Day and hour counts must be whole numbers.'); next[k] = v; }
   if (body.ga_id != null) { const v = String(body.ga_id).trim().toUpperCase(); if (v && !/^G-[A-Z0-9]{4,14}$/.test(v)) bad('A Google Analytics ID looks like G-XXXXXXXXXX.'); next.ga_id = v; }
   if (body.fb_pixel != null) { const v = String(body.fb_pixel).trim(); if (v && !/^\d{6,20}$/.test(v)) bad('A Meta Pixel ID is a number of 6 to 20 digits.'); next.fb_pixel = v; }
@@ -1765,7 +1975,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS glow_refs_friend ON glow_refs(friend_key) WHER
     return { balance: balance(u.id).available };
   });
   sync();
-  return { price, attach, sync, estimate, note };
+  return { price, attach, sync, estimate, note, pub: () => pub(cfg()) };
 })();
 
 /* ---------- Backups and Safe Update (Admin > Settings > Backups and safe update) ----------
@@ -1951,7 +2161,8 @@ const send = (res, code, data, type = 'application/json; charset=utf-8', extra =
 /* serves uploaded files with HTTP Range support, which videos need to start quickly, seek and play on iPhone/Safari */
 function serveUpload(req, res, name) {
   const f = path.join(UPLOADS, name);
-  if (!/^[\w.-]+$/.test(name) || name.endsWith('.part') || !fs.existsSync(f)) throw new HttpError(404, 'Not found');
+  if (!/^[\w.-]+$/.test(name) || name.endsWith('.part')) throw new HttpError(404, 'Not found');
+  if (!fs.existsSync(f)) { const b64 = STARTER.img[name]; if (b64) { try { fs.writeFileSync(f, Buffer.from(b64, 'base64')); } catch {} } if (!fs.existsSync(f)) throw new HttpError(404, 'Not found'); }
   const size = fs.statSync(f).size, type = MIME[path.extname(name).toLowerCase()] || 'application/octet-stream';
   const h = { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' };
   if (!/^(image|video)\//.test(type)) h['Content-Disposition'] = 'attachment; filename="' + name + '"';   // documents always download, they are never shown inside the site
@@ -2087,6 +2298,12 @@ const SEO = (() => {
       let h; try { h = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8'); } catch { return false; }
       h = h.replace(/(<body[^>]*>)/, (x, b) => b + '<noscript><nav><a href="/shop">Shop all skincare</a> <a href="/journal">Skincare journal</a> <a href="/brands">Brands</a> <a href="/skin-quiz">Skin finder quiz</a> <a href="/glow-rewards">Glow rewards</a>' + links(24) + plinks(12) + '</nav></noscript>');
       return html(200, injectHtml(h, true));
+    }
+    if (p === '/feed/google.xml' || p === '/feed/meta.csv') {
+      const stock = stockMap(), plain = v => String(v == null ? '' : v).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+      const rows = ranked().map(x => { const was = Math.round(+x.was) || 0, now = Math.round(+x.price) || 0, q = stock.get(x.id), reg = was > now ? was : now; return { id: String(x.id), title: trim(plain(x.name), 150), desc: trim(plain(x.desc || x.description || x.tag || x.name), 4800) || trim(plain(x.name), 150), link: pUrl(x), img: pImg(x), brand: String(x.brand || 'Skinsentials22').slice(0, 70), cat: String(x.categoryLabel || x.category || 'Skincare').slice(0, 100), avail: q !== undefined && q <= 0 ? 'out of stock' : 'in stock', price: reg.toFixed(2) + ' NGN', sale: was > now ? now.toFixed(2) + ' NGN' : '', ok: reg > 0 }; }).filter(r => r.ok && r.img);
+      if (p === '/feed/meta.csv') { const q = v => '"' + String(v).replace(/"/g, '""') + '"'; send(res, 200, ['id,title,description,availability,condition,price,sale_price,link,image_link,brand,google_product_category,product_type'].concat(rows.map(r => [r.id, r.title, r.desc, r.avail, 'new', r.price, r.sale, r.link, r.img, r.brand, 'Health & Beauty > Personal Care > Cosmetics > Skin Care', r.cat].map(q).join(','))).join('\n') + '\n', 'text/csv; charset=utf-8', { 'Cache-Control': 'public, max-age=900' }); return true; }
+      send(res, 200, '<?xml version="1.0" encoding="UTF-8"?><rss xmlns:g="http://base.google.com/ns/1.0" version="2.0"><channel><title>' + e(getGeneral().store_name || 'Skinsentials22') + '</title><link>' + e(SITE) + '</link><description>Product feed</description>' + rows.map(r => '<item><g:id>' + e(r.id) + '</g:id><title>' + e(r.title) + '</title><description>' + e(r.desc) + '</description><link>' + e(r.link) + '</link><g:image_link>' + e(r.img) + '</g:image_link><g:availability>' + r.avail.replace(' ', '_') + '</g:availability><g:price>' + r.price + '</g:price>' + (r.sale ? '<g:sale_price>' + r.sale + '</g:sale_price>' : '') + '<g:brand>' + e(r.brand) + '</g:brand><g:condition>new</g:condition><g:identifier_exists>no</g:identifier_exists><g:google_product_category>Health &amp; Beauty &gt; Personal Care &gt; Cosmetics &gt; Skin Care</g:google_product_category><g:product_type>' + e(r.cat) + '</g:product_type></item>').join('') + '</channel></rss>', 'application/xml; charset=utf-8', { 'Cache-Control': 'public, max-age=900' }); return true;
     }
     if (p === '/sitemap.xml') {
       try { handle.freezeSlugs(); } catch {}
@@ -2298,6 +2515,7 @@ setInterval(() => quiet(reconcile()), 5 * 60000).unref(); setTimeout(() => quiet
 server.listen(PORT, () => {
   console.log(`Skinsentials22 running on ${SITE}`);
   if (!ENV.ADMIN_PASSWORD) console.warn('! ADMIN_PASSWORD is not set: admin login is disabled.');
+  if (CLD.on) console.log('Cloudinary is ON (cloud: ' + CLD.cloud + '). New pictures and videos are saved there.'); else console.warn('! Cloudinary keys are not set: pictures and videos are saved on this server\'s disk, which Railway erases on redeploy. Add CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET in Railway > Variables.');
   const nt = notifyStatus(); if (!nt.telegram && !nt.webhook && !nt.adminEmail) console.warn('! No order alerts set up (Telegram / email / webhook). You will still see everything live in Admin > Payments.');
   if (!psKey()) console.warn('! No Paystack secret key yet: online payments are off (bank transfer, pay on delivery and DM still work). Add the key in .env or in Admin > Settings.');
 });
@@ -2457,5 +2675,5 @@ const STARTER = (() => {
     if (!db.prepare('SELECT 1 FROM products LIMIT 1').get()) { install(); console.log('Added your 4 real starter products (the store had none).'); }
     db.prepare("INSERT OR IGNORE INTO settings VALUES('starter_done','1')").run();
   }
-  return { install };
+  return { install, img: IMG };
 })();
