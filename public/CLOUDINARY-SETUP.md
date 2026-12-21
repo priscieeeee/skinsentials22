@@ -1,14 +1,24 @@
-# Cloudinary setup (about 5 minutes)
+# Keys are entered in the admin (no Railway needed)
 
-After this, every picture and video you upload in the admin is saved on Cloudinary automatically. Nothing is saved on Railway's disk, so nothing breaks after a redeploy.
+All integration keys are now saved from the admin screens. They are stored on your server, never shown again after saving, and take effect immediately (no restart).
+
+| What | Where in admin | What to paste |
+|---|---|---|
+| Cloudinary (pictures and videos) | General settings → top card | Cloud name, API Key, API Secret (or the one `cloudinary://...` line in the Cloud name box) |
+| Brevo (email marketing) | Marketing → 1. Connect Brevo | API key (starts with `xkeysib-`) |
+| Paystack, email (Resend), Telegram alerts | Settings & Payments / General settings (already there) | as before |
+
+Keys set in Railway Variables still work as a backup; a key saved in the admin takes priority. You can remove a saved key from the same screen.
+
+# Cloudinary details
 
 ## 1. Get your 3 keys
 1. Sign in (or sign up free) at https://cloudinary.com
 2. Open **Settings → API Keys**.
 3. Copy: **Cloud name**, **API Key**, **API Secret**.
 
-## 2. Put them in Railway (this is the only place for keys)
-Railway → your project → the store service → **Variables** → **New Variable**. Add:
+## 2. Paste them in the admin (General settings → Cloudinary card)
+Paste into the three boxes and press **Save keys**. (Optional alternative: Railway Variables with these names:)
 
 | Name (exactly) | Value |
 |---|---|

@@ -1080,14 +1080,18 @@ route('POST', '/api/admin/image-replace', { auth: 'admin', big: true }, ({ body 
    Nothing else is needed: every upload in the admin is sent to Cloudinary automatically and the saved address is a permanent
    https://res.cloudinary.com/... link that never breaks when Railway redeploys. Pictures are delivered as WebP/AVIF at the right quality
    (f_auto,q_auto) and videos at an optimised quality, straight from Cloudinary's CDN. */
+const integRaw = () => { try { return JSON.parse((db.prepare("SELECT v FROM settings WHERE k='integrations'").get() || {}).v || '{}') || {}; } catch { return {}; } };
 const CLD = (() => {
   const clean = v => String(v == null ? '' : v).trim().replace(/^["']|["']$/g, '').trim();
-  let cloud = clean(ENV.CLOUDINARY_CLOUD_NAME), key = clean(ENV.CLOUDINARY_API_KEY), secret = clean(ENV.CLOUDINARY_API_SECRET);
-  const um = /^cloudinary:\/\/([^:@\s]+):([^@\s]+)@([^\s/]+)/.exec(clean(ENV.CLOUDINARY_URL));
-  if (um && !(cloud && key && secret)) { key = um[1]; secret = um[2]; cloud = um[3]; }
+  let cloud = '', key = '', secret = '', on = false;
+  const refresh = () => {
+    const I = integRaw(); let c = clean(I.cld_name || ENV.CLOUDINARY_CLOUD_NAME), k = clean(I.cld_key || ENV.CLOUDINARY_API_KEY), sc = clean(I.cld_secret || ENV.CLOUDINARY_API_SECRET);
+    const um = /^cloudinary:\/\/([^:@\s]+):([^@\s]+)@([^\s/]+)/.exec(clean(ENV.CLOUDINARY_URL)); if (um && !(c && k && sc)) { k = um[1]; sc = um[2]; c = um[3]; }
+    cloud = c; key = k; secret = sc; on = !!(c && k && sc && /^[\w-]+$/.test(c));
+  };
+  refresh();
   const folder = clean(ENV.CLOUDINARY_FOLDER || 'skinsentials22').replace(/[^\w\/-]/g, '').slice(0, 60) || 'skinsentials22';
-  const api = clean(ENV.CLOUDINARY_API_BASE || 'https://api.cloudinary.com').replace(/\/$/, '');   // CLOUDINARY_API_BASE exists only so the upload can be tested without internet
-  const on = !!(cloud && key && secret && /^[\w-]+$/.test(cloud));
+  const api = 'https://api.cloudinary.com';
   const sign = p => crypto.createHash('sha1').update(Object.keys(p).sort().map(k => k + '=' + p[k]).join('&') + secret).digest('hex');
   const owns = u => on && typeof u === 'string' && u.startsWith('https://res.cloudinary.com/' + cloud + '/');
   const CHUNK = 20 * 1048576, ONE_SHOT_MAX = 90 * 1048576;
@@ -1142,7 +1146,7 @@ const CLD = (() => {
       rq.on('timeout', () => { rq.destroy(); ok({ ok: false, error: 'Cloudinary did not answer in time. Try again.' }); }); rq.on('error', () => ok({ ok: false, error: 'Could not reach Cloudinary from this server.' })); rq.end();
     });
   }
-  return { on, cloud, folder, owns, upload, check };
+  return { get on() { return on; }, get cloud() { return cloud; }, folder, owns, upload, check, refresh };
 })();
 /* where the store still points at a file kept on this server's disk (/uploads/...): used by the "Move to Cloudinary" button */
 const LOCAL_RX = /\/uploads\/([\w.-]+\.(?:jpe?g|png|webp|gif|mp4|m4v|mov|webm|ogv))(?![\w.-])/gi;
@@ -1188,8 +1192,9 @@ route('POST', '/api/admin/cloudinary/migrate', { auth: 'admin', limit: ['cldmig'
 /* ---------- Brevo (email marketing): contacts sync, campaigns, unsubscribe sync ----------
    Key goes in Railway > Variables as BREVO_API_KEY (never in the website). Everything else is chosen in Admin > Marketing. */
 const BREVO = (() => {
-  const key = String(ENV.BREVO_API_KEY || '').trim().replace(/^["']|["']$/g, '').trim(), api = String(ENV.BREVO_API_BASE || 'https://api.brevo.com/v3').trim().replace(/\/$/, '');
-  const on = !!key;
+  let key = '', on = false; const api = 'https://api.brevo.com/v3';
+  const refresh = () => { key = String(integRaw().brevo_key || ENV.BREVO_API_KEY || '').trim().replace(/^["']|["']$/g, '').trim(); on = !!key; };
+  refresh();
   const cfg = () => { try { const r = db.prepare("SELECT v FROM settings WHERE k='brevo_cfg'").get(), o = r ? JSON.parse(r.v) : {}; return { list: +o.list || 0, senderName: String(o.senderName || ''), senderEmail: String(o.senderEmail || '') }; } catch { return { list: 0, senderName: '', senderEmail: '' }; } };
   const setCfg = o => db.prepare("INSERT INTO settings VALUES('brevo_cfg',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(JSON.stringify(o));
   function call(method, p, body) {
@@ -1216,8 +1221,28 @@ const BREVO = (() => {
     return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(f.subject || name)}</title></head><body style="margin:0;background:#F4F1EA;font-family:Arial,Helvetica,sans-serif"><span style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(f.preheader || '')}</span><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#F4F1EA"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="560" cellspacing="0" cellpadding="0" style="width:100%;max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden"><tr><td style="padding:22px 28px;text-align:center;border-bottom:1px solid #E8E5DF"><a href="${esc(site)}" style="font-family:Georgia,serif;font-size:22px;letter-spacing:2px;color:#0A111E;text-decoration:none;font-weight:bold">${name.toUpperCase()}</a></td></tr>${img ? `<tr><td>${img}</td></tr>` : ''}<tr><td style="padding:28px">${f.headline ? `<h1 style="margin:0 0 16px;font-family:Georgia,serif;font-size:26px;line-height:1.3;color:#0A111E">${esc(f.headline)}</h1>` : ''}${paras}${btn}</td></tr><tr><td style="padding:18px 28px;background:#FAFAFA;text-align:center;font-size:11px;line-height:1.6;color:#64748b">${name}${g.address ? ' · ' + esc(g.address) : ''}<br>You are receiving this because you subscribed on ${esc(site.replace(/^https?:\/\//, ''))}.<br><a href="{{ unsubscribe }}" style="color:#64748b">Unsubscribe</a></td></tr></table></td></tr></table></body></html>`;
   }
   const abs0 = u => /^https?:/i.test(u) ? u : SITE + u;
-  return { on, cfg, setCfg, call, add, remove, html, first };
+  return { get on() { return on; }, refresh, cfg, setCfg, call, add, remove, html, first };
 })();
+/* keys entered in Admin (stored like the Paystack key; never sent back to the browser, only a short hint) */
+const INTEG = {
+  cld_name: { secret: false, rx: /^[\w-]{2,60}$/, env: () => ENV.CLOUDINARY_CLOUD_NAME, msg: 'The Cloudinary cloud name is letters, numbers and dashes (shown on your Cloudinary dashboard).' },
+  cld_key: { secret: true, rx: /^\d{6,20}$/, env: () => ENV.CLOUDINARY_API_KEY, msg: 'The Cloudinary API key is a number of 15 digits.' },
+  cld_secret: { secret: true, rx: /^[\w-]{10,80}$/, env: () => ENV.CLOUDINARY_API_SECRET, msg: 'That does not look like a Cloudinary API secret.' },
+  brevo_key: { secret: true, rx: /^[\w.-]{20,400}$/, env: () => ENV.BREVO_API_KEY, msg: 'That does not look like a Brevo API key (it starts with xkeysib-).' }
+};
+const integOut = () => { const o = integRaw(), out = { fields: {}, cloudinary: CLD.on, brevo: BREVO.on }; for (const [k, d] of Object.entries(INTEG)) { const saved = typeof o[k] === 'string' && o[k], envv = d.env() || '', live = saved || envv; out.fields[k] = { source: saved ? 'admin' : envv ? 'env' : 'none', set: !!live, ...(d.secret ? { hint: live ? live.slice(0, 4) + '...' + live.slice(-3) : '' } : { value: live }) }; } return out; };
+route('GET', '/api/admin/integrations', { auth: 'admin' }, () => integOut());
+route('PUT', '/api/admin/integrations', { auth: 'admin', limit: ['integ', 30] }, ({ body }) => {
+  const o = integRaw(), clear = Array.isArray(body.clear) ? body.clear : [], bad = m => { throw new HttpError(400, m); };
+  const one = String(body.cld_name || '').trim(), um = /^cloudinary:\/\/([^:@\s]+):([^@\s]+)@([^\s/]+)/.exec(one);   // the single cloudinary://key:secret@cloud line can be pasted into the first box
+  if (um) { body.cld_key = um[1]; body.cld_secret = um[2]; body.cld_name = um[3]; }
+  for (const [k, d] of Object.entries(INTEG)) {
+    if (clear.includes(k)) { delete o[k]; continue; }
+    if (body[k] == null) continue; const v = String(body[k]).trim().replace(/^["']|["']$/g, '').trim().slice(0, 500); if (!v) continue;   // empty = keep what is saved
+    if (!d.rx.test(v)) bad(d.msg); o[k] = v;
+  }
+  db.prepare("INSERT INTO settings VALUES('integrations',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(JSON.stringify(o)); CLD.refresh(); BREVO.refresh(); return integOut();
+});
 const mkFields = b => { const t = (v, n) => String(v == null ? '' : v).slice(0, n); return { subject: t(b.subject, 150).trim(), preheader: t(b.preheader, 150).trim(), headline: t(b.headline, 120).trim(), body: t(b.body, 8000), image: t(b.image, 600).trim(), btnText: t(b.btnText, 40).trim(), btnUrl: t(b.btnUrl, 500).trim() }; };
 route('GET', '/api/admin/marketing', { auth: 'admin' }, () => {
   const a = db.prepare('SELECT COUNT(*) n FROM subscribers WHERE active=1').get().n, t = db.prepare('SELECT COUNT(*) n FROM subscribers').get().n, g = getGeneral();
@@ -2154,7 +2179,7 @@ function readBody(req, max) {
 /* gzip / brotli for text answers (pages, JSON, XML): 800 KB of page becomes about 100 KB, a big difference on mobile data. Compressed copies are cached. */
 const ZL = require('zlib'), ZCACHE = new Map();
 const zipBody = (data, enc) => { const buf = Buffer.isBuffer(data) ? data : Buffer.from(String(data)); if (buf.length < 1024) return null; const key = enc + crypto.createHash('sha1').update(buf).digest('base64'); const hit = ZCACHE.get(key); if (hit) return hit; const out = enc === 'br' ? ZL.brotliCompressSync(buf, { params: { [ZL.constants.BROTLI_PARAM_QUALITY]: 4 } }) : ZL.gzipSync(buf, { level: 6 }); ZCACHE.set(key, out); if (ZCACHE.size > 60) ZCACHE.delete(ZCACHE.keys().next().value); return out; };
-const send = (res, code, data, type = 'application/json; charset=utf-8', extra = {}) => { const h = { 'Content-Type': type, 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), interest-cohort=()', ...(String(type).startsWith('text/html') ? { 'Content-Security-Policy': "base-uri 'self'; object-src 'none'; frame-ancestors 'none'" } : {}), ...(SITE.startsWith('https') ? { 'Strict-Transport-Security': 'max-age=15552000' } : {}), ...extra };
+const send = (res, code, data, type = 'application/json; charset=utf-8', extra = {}) => { const h = { 'Content-Type': type, 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'strict-origin-when-cross-origin', ...(res.req && String(res.req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https' ? { 'Strict-Transport-Security': 'max-age=31536000' } : {}), 'Permissions-Policy': 'camera=(), microphone=(), geolocation=()', ...(String(type).startsWith('text/html') ? { 'Content-Security-Policy': "base-uri 'self'; object-src 'none'; frame-ancestors 'none'" } : {}), ...(SITE.startsWith('https') ? { 'Strict-Transport-Security': 'max-age=15552000' } : {}), ...extra };
   try { const ae = String((res.req && res.req.headers['accept-encoding']) || ''); if (/^(text\/|application\/(json|xml|javascript))/.test(String(type)) && !h['Content-Encoding'] && (typeof data === 'string' || Buffer.isBuffer(data)) && data.length >= 1024 && /\b(br|gzip)\b/.test(ae)) { const enc = /\bbr\b/.test(ae) ? 'br' : 'gzip', z = zipBody(data, enc); if (z) { h['Content-Encoding'] = enc; h.Vary = 'Accept-Encoding'; data = z; } } } catch (e) {}
   res.writeHead(code, h); res.end(data); };
 
